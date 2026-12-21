@@ -17,13 +17,14 @@ namespace MouseDz {
 static class Program {
     [STAThread] static void Main(string[] args) {
         if (args.Length > 0 && args[0] == "--self-test") { Tests.Run(); return; }
+        if(args.Length==1 && args[0]=="--enable-startup"){StartupEntry.Set(true);var p=Preferences.Load();p.AutoReconnect=true;p.Save();return;}
         if(Updater.HandleArguments(args))return;
         bool owner;
         using (var mutex = new Mutex(true, "Local\\mouseDz.Desktop", out owner)) {
-            if (!owner) { MessageBox.Show("O mouseDz já está aberto."); return; }
+            if (!owner) { if(Array.IndexOf(args,"--startup")<0)MessageBox.Show("O mouseDz já está aberto."); return; }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            try { Application.Run(new MainForm()); }
+            try { Application.Run(new MainForm(Array.IndexOf(args,"--startup")>=0)); }
             catch (Exception e) { MessageBox.Show(e.Message, "mouseDz"); }
         }
     }
@@ -142,7 +143,7 @@ sealed class MainForm : Form {
     readonly ComboBox side=new ComboBox();
     readonly Label status=new Label();
     readonly Button listen=new Button(), connect=new Button(), stop=new Button(), copy=new Button(), paste=new Button();
-    readonly CheckBox automatic=new CheckBox();
+    readonly CheckBox automatic=new CheckBox(), startup=new CheckBox();
     readonly NotifyIcon tray=new NotifyIcon();
     readonly InputBridge bridge;
     readonly System.Windows.Forms.Timer retry=new System.Windows.Forms.Timer();
@@ -152,12 +153,13 @@ sealed class MainForm : Form {
     readonly object gate=new object();
     volatile bool closing;
     volatile bool wantReconnect;
+    bool receiveWanted;
     int generation;
     UpdatePackage pendingUpdate;
     bool applyingUpdate;
     readonly Label updateStatus=new Label();
-    public MainForm() {
-        Text="mouseDz · teste 0.2.0";ClientSize=new Size(720,550);MinimumSize=new Size(736,589);
+    public MainForm(bool startHidden=false) {
+        Text="mouseDz · teste 0.2.1";ClientSize=new Size(720,550);MinimumSize=new Size(736,589);
         StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);
         BackColor=Color.FromArgb(24,27,35);ForeColor=Color.WhiteSmoke;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -175,6 +177,10 @@ sealed class MainForm : Form {
         side.DropDownStyle=ComboBoxStyle.DropDownList;side.Items.AddRange(new object[]{"Outro PC à direita","Outro PC à esquerda"});side.SelectedIndex=preferences.Edge;side.Width=190;
         var controls=Buttons(paste,connect,stop);controls.Controls.Add(side);panel.Controls.Add(controls);
         automatic.Text="Lembrar e reconectar automaticamente";automatic.AutoSize=true;automatic.Checked=preferences.AutoReconnect;panel.Controls.Add(automatic);
+        startup.Text="Iniciar com o Windows (após entrar na conta)";startup.AutoSize=true;
+        try{startup.Checked=StartupEntry.Enabled;}catch{}
+        panel.Controls.Add(startup);
+        startup.Click+=(s,e)=>{try{StartupEntry.Set(startup.Checked);if(startup.Checked)automatic.Checked=true;SetStatus(startup.Checked?"Inicialização com o Windows ativada. O pareamento salvo será retomado automaticamente.":"Inicialização com o Windows desativada.");}catch(Exception error){try{startup.Checked=StartupEntry.Enabled;}catch{startup.Checked=false;}MessageBox.Show(this,error.Message,"Não foi possível alterar a inicialização");}};
         var forget=new Button{Text="Esquecer computadores autorizados",AutoSize=true,FlatStyle=FlatStyle.Flat};panel.Controls.Add(forget);
         forget.Click+=(s,e)=>{if(MessageBox.Show(this,"Desconectar e remover os computadores lembrados? Novos acessos precisarão de autorização.","mouseDz",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){Stop();preferences.TrustedFingerprints.Clear();preferences.LastInvite="";invitation.Clear();automatic.Checked=false;SavePreferences();SetStatus("Autorizações removidas. Gere um novo convite para parear novamente.");}};
         status.Text="Escolha Receber neste PC ou cole o convite do outro computador.";status.AutoSize=true;status.MaximumSize=new Size(650,0);status.Margin=new Padding(3,15,3,10);panel.Controls.Add(status);
@@ -187,14 +193,14 @@ sealed class MainForm : Form {
         listen.Click+=(s,e)=>StartListening();connect.Click+=(s,e)=>StartConnecting(false);stop.Click+=(s,e)=>Stop();
         copy.Click+=(s,e)=>{try{Clipboard.SetText(localInvite.Text);SetStatus("Convite copiado. Cole no mouseDz do outro PC e clique Conectar.");}catch(ExternalException){SetStatus("A área de transferência está ocupada. Selecione o convite e copie com Ctrl+C.");}};
         paste.Click+=(s,e)=>{try{if(Clipboard.ContainsText())invitation.Text=Clipboard.GetText().Trim();}catch(ExternalException){SetStatus("A área de transferência está ocupada. Cole com Ctrl+V.");}};
-        automatic.CheckedChanged+=(s,e)=>{preferences.AutoReconnect=automatic.Checked;if(!automatic.Checked)wantReconnect=false;SavePreferences();};
+        automatic.CheckedChanged+=(s,e)=>{preferences.AutoReconnect=automatic.Checked;if(!automatic.Checked){wantReconnect=false;receiveWanted=false;}else{receiveWanted=preferences.ReceiveMode;Invite known;wantReconnect=!receiveWanted && Invite.TryParse(preferences.LastInvite,out known);}SavePreferences();};
         var menu=new ContextMenuStrip();menu.Items.Add("Abrir",null,(s,e)=>{Show();WindowState=FormWindowState.Normal;Activate();});
         menu.Items.Add("Devolver controle",null,(s,e)=>bridge.ReturnLocal());menu.Items.Add("Sair",null,(s,e)=>Close());
         tray.Icon=Icon;tray.Text="mouseDz";tray.ContextMenuStrip=menu;tray.Visible=true;
         tray.DoubleClick+=(s,e)=>{Show();WindowState=FormWindowState.Normal;};
         Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized)Hide();};
-        retry.Interval=10000;retry.Tick+=(s,e)=>{ApplyPendingUpdate();if(wantReconnect && automatic.Checked && session==null && pendingSocket==null && listener==null)StartConnecting(true);};retry.Start();
-        Shown+=(s,e)=>{Updater.MarkReady();CheckUpdates();if(preferences.AutoReconnect){if(preferences.ReceiveMode)StartListening();else if(!string.IsNullOrEmpty(preferences.LastInvite))StartConnecting(false);}};
+        retry.Interval=10000;retry.Tick+=(s,e)=>{ApplyPendingUpdate();if(receiveWanted && automatic.Checked && session==null && listener==null)StartListening(true);else if(wantReconnect && automatic.Checked && session==null && pendingSocket==null && listener==null)StartConnecting(true);};retry.Start();
+        Shown+=(s,e)=>{Updater.MarkReady();CheckUpdates();if(preferences.AutoReconnect){if(preferences.ReceiveMode)StartListening();else if(!string.IsNullOrEmpty(preferences.LastInvite))StartConnecting(false);}if(startHidden && ((preferences.ReceiveMode && preferences.TrustedFingerprints.Count>0)||!string.IsNullOrEmpty(preferences.LastInvite)))Hide();};
         FormClosing+=(s,e)=>{closing=true;retry.Dispose();Stop();bridge.Dispose();tray.Dispose();cert.Dispose();};
     }
     void CheckUpdates(){if(pendingUpdate!=null){ApplyPendingUpdate();return;}Updater.Check(text=>UI(()=>updateStatus.Text=text),package=>UI(()=>{pendingUpdate=package;updateStatus.Text="Versão "+package.Version+" pronta. Aguardando o controle ficar livre para instalar.";ApplyPendingUpdate();}));}
@@ -218,8 +224,8 @@ sealed class MainForm : Form {
             preferences.TrustedFingerprints.Add(fingerprint);SavePreferences();return true;
         }));}catch(InvalidOperationException){return false;}
     }
-    void StartListening(){
-        Stop();
+    void StartListening(bool reconnect=false){
+        Stop();receiveWanted=true;preferences.ReceiveMode=true;preferences.AutoReconnect=automatic.Checked;SavePreferences();
         try{
             string[] addresses=Invite.LocalAddresses();
             if(addresses.Length==0){SetStatus("Nenhuma rede IPv4 ativa. Conecte este PC ao Wi-Fi ou cabo e tente novamente.");return;}
@@ -234,8 +240,8 @@ sealed class MainForm : Form {
                     catch(SocketException){break;}catch(ObjectDisposedException){break;}
                 }
             }){IsBackground=true}.Start();
-        }catch(SocketException e){Stop();SetStatus(e.SocketErrorCode==SocketError.AddressAlreadyInUse?"A porta 48765 já está em uso. Feche outra cópia do mouseDz ou outro programa que use essa porta.":"Não foi possível receber: "+e.Message);}
-         catch(Exception e){Stop();SetStatus("Não foi possível preparar a conexão: "+e.Message);}
+        }catch(SocketException e){Stop();receiveWanted=automatic.Checked;SetStatus(e.SocketErrorCode==SocketError.AddressAlreadyInUse?"A porta 48765 já está em uso. Feche outra cópia do mouseDz ou outro programa que use essa porta.":"Não foi possível receber: "+e.Message);}
+         catch(Exception e){Stop();receiveWanted=automatic.Checked;SetStatus("Não foi possível preparar a conexão: "+e.Message);}
     }
     void StartConnecting(bool reconnect){
         Invite invite;
@@ -245,7 +251,7 @@ sealed class MainForm : Form {
         SetStatus("Procurando "+invite.Name+". No primeiro acesso, confirme a solicitação no outro PC.");
         new Thread(()=>{
             string error="";
-            foreach(string host in invite.Addresses){
+            foreach(string host in invite.ConnectionTargets()){
                 if(closing||run!=generation)return;
                 var tcp=new TcpClient();
                 lock(gate){if(run!=generation){tcp.Close();return;}pendingSocket=tcp;}
@@ -271,7 +277,7 @@ sealed class MainForm : Form {
         c.Start();
     }
     void Stop(){
-        Interlocked.Increment(ref generation);wantReconnect=false;bridge.Reset();
+        Interlocked.Increment(ref generation);wantReconnect=false;receiveWanted=false;bridge.Reset();
         if(listener!=null){listener.Stop();listener=null;}
         lock(gate){if(pendingSocket!=null){pendingSocket.Close();pendingSocket=null;}if(session!=null){var c=session;session=null;c.Dispose();}}
         if(!closing)Busy(false);SetStatus("Desconectado. Controle local restaurado.");

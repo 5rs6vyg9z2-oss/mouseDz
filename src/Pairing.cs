@@ -27,6 +27,12 @@ sealed class Invite {
             invite=new Invite{Name=fields[0],Addresses=addresses,Fingerprint=fields[2]};return true;
         } catch(FormatException){return false;}
     }
+    public string[] ConnectionTargets() {
+        var targets=new List<string>();
+        if(Uri.CheckHostName(Name)==UriHostNameType.Dns)targets.Add(Name);
+        foreach(string address in Addresses)if(!targets.Contains(address))targets.Add(address);
+        return targets.ToArray();
+    }
     public static string[] LocalAddresses() {
         var addresses=new List<string>();
         foreach(var adapter in NetworkInterface.GetAllNetworkInterfaces()) {

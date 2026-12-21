@@ -1,2 +1,2 @@
-a192ef5feb0ef14626d18ff58a2b95c88b3c17cedf6c39eef6199d8a2f0fcac4  mouseDz.exe
-0bc20dfbf28d8ce9edc650522a4295c04509589fd7e663c53feca3ae94d6ceb5  mouseDz-0.2.0-windows-x64.zip
+4cc8b228e7797f8e00daea82c178336bc6122ba234cf2e12cf52c9c32b1b607e  mouseDz.exe
+22b52c5b482cfce204553e48c2b059880b5c4ab3508ae9ae4825320354faf4a3  mouseDz-0.2.1-windows-x64.zip

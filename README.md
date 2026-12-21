@@ -4,11 +4,11 @@ Mouse e teclado entre dois computadores Windows na rede local. Atravesse a borda
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.0/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.1/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.0/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.0/mouseDz-0.2.0-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.1/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.1/mouseDz-0.2.1-windows-x64.zip)
 
-**0.2.0 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
+**0.2.1 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
 
 ## Conectar sem digitar IP ou códigos longos nos dois lados
 
@@ -21,6 +21,12 @@ Mouse e teclado entre dois computadores Windows na rede local. Atravesse a borda
 O convite já inclui os IPs e a identidade do receptor. O programa tenta os endereços automaticamente e lembra os computadores autorizados. Se o IP do receptor mudar, gere um novo convite.
 
 Marque **Lembrar e reconectar automaticamente** nos PCs para retomar o modo usado ao abrir o programa. **Desconectar** suspende as tentativas na sessão atual; **Esquecer computadores autorizados** remove os pareamentos e desativa a reconexão.
+
+## Iniciar e conectar com o Windows
+
+Após o primeiro pareamento, marque **Iniciar com o Windows** nos dois PCs. Essa opção também ativa **Lembrar e reconectar automaticamente**. O aplicativo retoma o papel salvo (receber ou controlar), espera a rede ficar disponível e abre na área de notificação quando já há pareamento. Não é necessário abrir a janela nem autorizar novamente o mesmo computador.
+
+A inicialização ocorre após entrar na conta do Windows, sem serviço de administrador. O nome do receptor é tentado como alternativa aos IPs salvos; depende da resolução de nomes da rede. Se nem o nome nem os IPs forem alcançáveis, será preciso gerar um novo convite. Não mova ou exclua o executável depois de ativar a opção; se mudar de pasta, reative-a no novo local. Para desativar, desmarque a opção no programa.
 
 ## Atualizações
 
@@ -60,6 +66,7 @@ Compilação com o C# do .NET Framework do Windows, sem pacotes externos. Os tes
 | `src/Program.cs` | Interface, identidade e transporte |
 | `src/Pairing.cs` | Convites e preferências |
 | `src/InputBridge.cs` | Bordas e restauração de entrada |
+| `src/StartupEntry.cs` | Inicialização na conta do Windows |
 | `src/Updater.cs` | Verificação, instalação e recuperação de atualizações |
 | `src/Tests.cs` | Testes locais |
 

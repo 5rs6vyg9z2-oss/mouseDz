@@ -55,6 +55,9 @@ static class Tests {
             Version latest;Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.1.0",Assets=new[]{asset}}},out latest)==null,"downgrade ignored");
             Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.3.0",Assets=new[]{asset}},new ReleaseInfo{Tag="v0.4.0",Draft=true,Assets=new[]{asset}}},out latest)==asset && latest.ToString()=="0.3.0","newest published valid release selected");
             Check(!Updater.InsideCache(Path.Combine(Path.GetTempPath(),"untrusted.exe")),"update paths restricted");
+            Check(StartupEntry.Command(@"C:\Program Files\mouseDz\mouseDz.exe")==@"""C:\Program Files\mouseDz\mouseDz.exe"" --startup","quoted startup path");
+            var targets=new Invite{Name="NOTEBOOK",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==2 && targets[0]=="NOTEBOOK" && targets[1]=="192.168.1.20","hostname reconnect fallback");
+            targets=new Invite{Name="invalid/name",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==1,"invalid hostname excluded");
             Network(true);Network(false);Network(true,true,true);Network(true,true,false);
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial and update policy.\r\n");
         } catch(Exception e) {File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),e.ToString());Environment.ExitCode=1;}
