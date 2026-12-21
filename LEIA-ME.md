@@ -1,36 +1,36 @@
-# mouseDz 0.1.0 — versão inicial de testes
+# mouseDz 0.2.0 — instruções rápidas
 
-Executável: mouseDz.exe. Projeto independente do DZ Island.
-Requisitos: dois PCs Windows 10/11 x64, .NET Framework 4.8 e a mesma rede local.
+Requer dois PCs Windows 10/11 x64, .NET Framework 4.8 e a mesma rede local confiável. Use a versão 0.2.0 nos dois lados.
 
-## Testar com dois computadores
-1. Copie o ZIP mouseDz-0.1.0-windows-x64.zip para o outro PC e extraia tudo antes de abrir.
-2. Abra mouseDz.exe em ambos. Cada computador gera sua própria identidade; não copie a pasta %LOCALAPPDATA%\mouseDz entre PCs.
-3. Em cada janela, use Copiar e cole o código no campo Código do OUTRO computador do outro PC. Confira os códigos por um canal de confiança. O código identifica o certificado; não é uma senha.
-4. No notebook/PC que receberá o controle, clique Receber neste PC. A mensagem informa os IPs locais.
-5. No computador principal, informe o IP do receptor, escolha direita/esquerda e clique Conectar e controlar.
-6. Após a confirmação da conexão, atravesse a borda escolhida do desktop. Mouse, roda, botões e teclado passam a controlar o outro PC.
-7. Para retornar, atravesse a borda de entrada do receptor ou pressione Ctrl+Alt+F12. Movimentar um mouse físico ou usar o teclado no receptor também encerra o controle remoto.
-8. Desconectar ou fechar o aplicativo libera as teclas/botões remotos. Minimizar mantém o aplicativo na área de notificação; Sair encerra.
+## Parear
+1. No PC receptor: Receber neste PC → Copiar convite.
+2. Envie o convite ao computador principal por um canal de confiança.
+3. No principal: Colar convite → escolher o lado → Conectar.
+4. No receptor: confirme a solicitação somente se acabou de iniciar a conexão no outro PC.
+5. Atravesse a borda escolhida para controlar o receptor.
 
-O Windows poderá solicitar permissão de rede. Permita somente em rede privada confiável. O programa recebe TCP na porta 48765 quando você clica Receber; não altera o firewall automaticamente. Não encaminhe essa porta no roteador.
+Não é mais necessário digitar IP ou trocar dois códigos. O convite inclui a identidade do receptor e os endereços disponíveis. Se a rede/IP mudar, gere e envie um novo convite.
 
-## Estado e limites desta versão
-- TLS 1.2 via SslStream/Windows, com verificação do certificado de ambos os PCs pelo código SHA-256 conferido manualmente.
-- Identidade privada protegida com DPAPI do usuário em %LOCALAPPDATA%\mouseDz\identity.dpapi. Não compartilhe esse arquivo.
-- Fila de envio limitada, mensagens com tamanho fixo e limites de valores, heartbeat e timeout para falhas de rede.
-- Sem sincronização de área de transferência/arquivos, descoberta automática, reconexão automática ou inicialização com Windows.
-- Controle unidirecional por sessão: um PC controla, outro recebe. Para inverter, desconecte e troque os papéis.
-- Bordas calculadas pelo retângulo do desktop virtual. Arranjos com espaços entre monitores e diferenças de escala ainda precisam de validação física.
-- Não controla tela de bloqueio, UAC ou aplicativos elevados. Não há serviço com privilégios de administrador.
-- Protótipo funcional para testes, ainda sem auditoria independente, assinatura digital ou teste físico entre dois PCs.
-- Falhas de certificado não acionam alternativa sem criptografia. Se a identidade for apagada, é preciso trocar os códigos novamente.
+Lembrar e reconectar automaticamente é opcional. Ative nos dois PCs para retomar o modo anterior ao abrir o aplicativo. Autorizações já concedidas ficam lembradas; Esquecer computadores autorizados remove o pareamento. Desconectar interrompe as tentativas na sessão atual.
 
-## Código e compilação
-src/Program.cs: interface, identidade e conexão autenticada.
-src/InputBridge.cs: passagem de bordas, encaminhamento e restauração de entrada.
-src/Tests.cs: protocolo, ABI Win32 e teste TLS em loopback.
-build.ps1: compila localmente com o compilador do .NET Framework do Windows.
+## Voltar ao controle local
+Ctrl+Alt+F12, atravessar a borda de entrada no receptor ou usar um dispositivo físico no receptor devolvem o controle. Fechar/desconectar tenta liberar as teclas/botões remotos.
 
-Execute build.ps1 para compilar. Execute mouseDz.exe --self-test para gerar test-results.txt.
-Os testes locais passaram (14 verificações). O teste físico entre seus computadores é a próxima validação.
+## Se não conectar
+- Deixe Receber neste PC ativo no receptor antes de conectar no principal.
+- Ambos devem estar na mesma rede; redes de convidados podem isolar os computadores.
+- Quando o Windows solicitar acesso, permita na rede privada confiável. O mouseDz não altera o firewall automaticamente.
+- Porta usada: TCP 48765. Não a encaminhe no roteador.
+- Verifique a confirmação de primeiro acesso no receptor.
+- Se mudou de rede, copie um convite novo.
+- Observe a mensagem de erro na janela; recusa de identidade não provoca conexão sem criptografia.
+
+## Atualizações
+O programa verifica as releases do repositório ao abrir e permite uma verificação manual em Buscar atualizações. Atualizações válidas são baixadas por HTTPS, verificadas com SHA-256 e instaladas quando o controle estiver livre. O aplicativo reabre e preserva os dados do usuário. Há cópia anterior e tentativa de recuperação se a interface nova não confirmar que abriu. Não execute o programa dentro do ZIP ou numa pasta sem permissão de gravação.
+
+A 0.1.0 não tinha atualizador: quem a usa precisa baixar a 0.2.0 manualmente uma vez. A partir daí, as próximas releases publicadas são verificadas ao iniciar, incluindo prévias numéricas.
+
+## Privacidade e limites
+A chave privada é protegida pelo DPAPI do usuário em %LOCALAPPDATA%\mouseDz\identity.dpapi. Não compartilhe esse arquivo. O convite contém IPs locais e certificado público; compartilhe apenas com o computador que quer autorizar.
+
+Sem arquivos/área de transferência, controle de UAC ou tela de bloqueio. Uma conexão por vez. Sem assinatura digital ou auditoria independente. Testes de rede local e atualização isolada passaram; o teste físico entre dois PCs ainda precisa ser realizado.

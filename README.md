@@ -1,54 +1,50 @@
 # mouseDz
 
-Compartilhe mouse e teclado entre dois computadores Windows pela rede local. Atravesse a borda do desktop para controlar o outro PC e volte pela mesma borda ou com **Ctrl + Alt + F12**.
+Mouse e teclado entre dois computadores Windows na rede local. Atravesse a borda do desktop para controlar o outro PC e use **Ctrl + Alt + F12** para voltar.
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.1.0/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.0/mouseDz.exe)
 
-**[Baixar executável para Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.1.0/mouseDz.exe)** · [Baixar ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.1.0/mouseDz-0.1.0-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.0/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.0/mouseDz-0.2.0-windows-x64.zip)
 
-Baixe o executável em cada computador e abra `mouseDz.exe`. O ZIP inclui o mesmo programa, a configuração de runtime e a documentação.
+**0.2.0 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
 
-**Versão 0.1.0: prévia para testes.** A conexão TLS e o protocolo foram testados localmente. A passagem de entrada entre dois computadores físicos ainda precisa de validação.
+## Conectar sem digitar IP ou códigos longos nos dois lados
 
-## Requisitos
+1. No computador que receberá o controle, clique em **Receber neste PC → Copiar convite**.
+2. Envie esse convite ao computador principal por um canal de confiança.
+3. No principal, clique em **Colar convite**, escolha direita/esquerda e clique **Conectar**.
+4. No receptor, confirme **Autorizar computador** somente se você acabou de iniciar essa conexão.
+5. Atravesse a borda escolhida para controlar o outro PC.
 
-- Windows 10/11 de 64 bits e .NET Framework 4.8.
-- Dois computadores na mesma rede local confiável.
-- Porta TCP 48765 permitida no receptor. O programa não modifica o firewall automaticamente.
+O convite já inclui os IPs e a identidade do receptor. O programa tenta os endereços automaticamente e lembra os computadores autorizados. Se o IP do receptor mudar, gere um novo convite.
 
-## Conectar
+Marque **Lembrar e reconectar automaticamente** nos PCs para retomar o modo usado ao abrir o programa. **Desconectar** suspende as tentativas na sessão atual; **Esquecer computadores autorizados** remove os pareamentos e desativa a reconexão.
 
-1. Abra o programa nos dois computadores.
-2. Copie o código exibido em cada janela para o campo **Código do OUTRO computador** da outra máquina. Confira os códigos por um canal de confiança.
-3. No computador que receberá o controle, clique em **Receber neste PC** e veja seu IP na mensagem de estado.
-4. No computador principal, informe esse IP, escolha o lado da outra máquina e clique em **Conectar e controlar**.
-5. Após a confirmação, atravesse a borda escolhida para controlar o outro PC.
+## Atualizações
 
-**Ctrl + Alt + F12** devolve o controle local. Usar um mouse ou teclado físico no receptor também interrompe o controle remoto. Ao perder a conexão, o receptor tenta liberar as teclas e os botões pressionados.
+A partir da 0.2.0, o programa consulta as releases deste repositório a cada inicialização. Uma nova versão numérica publicada, incluindo prévias, é baixada por HTTPS e conferida pelo hash SHA-256 informado pelo GitHub. Sem hash válido, nada é instalado.
 
-Minimizar mantém o programa na área de notificação. Use **Sair** nesse menu para encerrar.
+A instalação aguarda o controle de entrada ficar livre, substitui o executável e reabre o aplicativo. Configurações e identidades ficam na pasta de dados do usuário e são preservadas. O instalador guarda uma cópia anterior e tenta restaurá-la se a nova interface não confirmar a abertura. Falhas não impedem o uso da versão instalada; uma tentativa malsucedida da mesma versão entra em espera por 24 horas.
 
-## Recursos
+**Buscar atualizações** permite verificar novamente sem reiniciar. O executável precisa estar em uma pasta gravável pelo usuário. Não coloque o programa dentro do ZIP nem em uma pasta de sistema.
 
-- Mouse, teclado, roda e botões laterais.
-- Travessia pela borda esquerda ou direita do desktop virtual.
-- TLS 1.2 com verificação mútua dos certificados pelos códigos SHA-256 conferidos manualmente.
-- Identidade privada protegida com DPAPI do usuário do Windows.
-- Mensagens com tamanho fixo, validação de valores, fila limitada, heartbeat e timeout.
+## Requisitos e funcionamento
 
-## Limitações atuais
+- Windows 10/11 x64, .NET Framework 4.8 e rede local confiável.
+- TCP 48765 permitido no receptor. O programa não modifica o firewall; se o Windows solicitar, permita somente na rede privada confiável.
+- TLS 1.2, identidade do receptor fixada pelo convite e autorização explícita do certificado do controlador no primeiro acesso.
+- Identidade privada protegida pelo DPAPI do usuário do Windows.
+- Mouse, teclado, roda e botões laterais; fila limitada, mensagens validadas, heartbeat e timeout.
 
-- Uma conexão e um sentido de controle por sessão; para inverter, desconecte e troque os papéis.
-- Sem compartilhamento de arquivos ou área de transferência, descoberta automática ou reconexão automática.
-- Sem serviço de sistema: tela de bloqueio, UAC e aplicativos elevados não são controlados.
-- Arranjos de monitores com espaços, escalas diferentes e layouts de teclado distintos precisam de testes adicionais.
-- A versão não tem assinatura digital nem auditoria independente de segurança.
+**Ctrl + Alt + F12**, a borda de retorno ou entrada física no receptor devolvem o controle. Ao desconectar, o programa tenta liberar teclas/botões remotos. Minimizar mantém o aplicativo na área de notificação; use **Sair** para encerrar.
+
+## Limitações
+
+Uma conexão e um sentido de controle por sessão. Sem área de transferência/arquivos, descoberta automática na rede ou serviço de sistema. Não controla tela de bloqueio, UAC e aplicativos elevados. IPs alterados exigem novo convite. Arranjos com espaços entre monitores, escalas e layouts de teclado diferentes precisam de validação adicional. Esta prévia não tem assinatura digital nem auditoria independente; o teste físico entre dois PCs ainda está pendente.
 
 ## Compilar e testar
-
-Abra PowerShell na pasta do projeto e execute:
 
 ```powershell
 .\build.ps1
@@ -57,22 +53,14 @@ Get-Content .\test-results.txt
 if ($p.ExitCode -ne 0) { throw 'Falha nos testes' }
 ```
 
-Não há pacotes externos para instalar. A compilação usa o compilador C# do .NET Framework instalado no Windows.
-
-Os testes verificam validação de mensagens, serialização, layout Win32 e conexão TLS em loopback, incluindo rejeição de uma identidade não pareada. Eles não substituem o teste físico entre computadores.
-
-## Estrutura
+Compilação com o C# do .NET Framework do Windows, sem pacotes externos. Os testes cobrem protocolo, ABI Win32, convite, TLS local, autorização/recusa inicial e regras de atualização. A substituição e abertura da nova versão também foram verificadas em uma pasta isolada.
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `src/Program.cs` | Interface, identidade e transporte autenticado |
-| `src/InputBridge.cs` | Bordas, encaminhamento e restauração de entrada |
-| `src/Tests.cs` | Testes locais do protocolo e transporte |
-| `build.ps1` | Compilação do executável |
-| `LEIA-ME.md` | Instruções detalhadas de uso |
+| `src/Program.cs` | Interface, identidade e transporte |
+| `src/Pairing.cs` | Convites e preferências |
+| `src/InputBridge.cs` | Bordas e restauração de entrada |
+| `src/Updater.cs` | Verificação, instalação e recuperação de atualizações |
+| `src/Tests.cs` | Testes locais |
 
-As identidades ficam em `%LOCALAPPDATA%\mouseDz\identity.dpapi`. Não copie esse arquivo entre computadores nem o inclua em relatos de problema. Apagar a identidade exige conferir novos códigos nos dois lados.
-
-## Licença
-
-[MIT](LICENSE).
+Dados: `%LOCALAPPDATA%\mouseDz`. Não compartilhe `identity.dpapi` nem copie a identidade entre PCs. Instruções adicionais em [LEIA-ME.md](LEIA-ME.md). Licença [MIT](LICENSE).

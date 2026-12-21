@@ -10,19 +10,22 @@ static class Tests {
     static int checks;
     static void Check(bool ok,string name){if(!ok)throw new Exception("FAIL: "+name);checks++;}
     static X509Certificate2 Certificate(){using(var rsa=RSA.Create(2048)){var r=new CertificateRequest("CN=mouseDz test",rsa,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);using(var c=r.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1),DateTimeOffset.UtcNow.AddDays(2)))return new X509Certificate2(c.Export(X509ContentType.Pfx,""),"",X509KeyStorageFlags.UserKeySet);}}
-    static void Network(bool correctPin) {
+    static void Network(bool correctPin, bool firstPair=false, bool allowPair=true) {
         using(var a=Certificate())using(var b=Certificate())using(var got=new ManualResetEvent(false)) {
             var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();
             var outgoing=new TcpClient();outgoing.Connect(IPAddress.Loopback,((IPEndPoint)listener.LocalEndpoint).Port);
             var incoming=listener.AcceptTcpClient();listener.Stop();
             string log="";
-            using(var server=new Connection(incoming,b,Identity.Fingerprint(a),true))
+            int approvals=0;
+            using(var server=new Connection(incoming,b,firstPair?"":Identity.Fingerprint(a),true,c=>{approvals++;return allowPair && Identity.Matches(c,Identity.Fingerprint(a));}))
             using(var client=new Connection(outgoing,a,correctPin?Identity.Fingerprint(b):new string('0',64),false)) {
                 server.Received+=p=>{if(p.Type==5 && p.B==4000)got.Set();};
                 server.Status+=s=>{log+=s+"\n";};client.Status+=s=>{log+=s+"\n";};
                 client.Status+=s=>{if(s.StartsWith("Conectado"))client.Send(new Packet(5,0,4000,1));};
                 server.Start();client.Start();
-                Check(got.WaitOne(correctPin?8000:2000)==correctPin,"TLS mutual pin / reject unpaired: "+log);
+                bool expected=correctPin && (!firstPair || allowPair);
+                Check(got.WaitOne(expected?8000:2000)==expected,"TLS mutual pin / invitation approval: "+log);
+                if(firstPair)Check(approvals==1,"first access asks for approval");
             }
         }
     }
@@ -34,8 +37,26 @@ static class Tests {
             Check(!new Packet(4,1000,1,0).Valid(),"invalid key");Check(!new Packet(2,6,1,0).Valid(),"invalid button");Check(!new Packet(5,0,5000,2).Valid(),"protocol version");
             using(var m=new MemoryStream()){var p=new Packet(5,1,4000,1);p.Write(new BinaryWriter(m));Check(m.Length==13,"fixed packet size");m.Position=0;var q=Packet.Read(new BinaryReader(m));Check(q.Type==5&&q.A==1&&q.B==4000&&q.C==1,"round trip");}
             Check(Native.InputSize()==(IntPtr.Size==8?40:28),"Windows input ABI");
-            Network(true);Network(false);
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including TLS loopback, mutual identity verification and rejection of an unpaired peer.\r\n");
+            var invite=new Invite{Name="Notebook",Addresses=new[]{"192.168.1.20","10.0.0.5"},Fingerprint=new string('A',64)};
+            Invite decoded;Check(Invite.TryParse(invite.Encode(),out decoded) && decoded.Name=="Notebook" && decoded.Fingerprint==invite.Fingerprint && decoded.Addresses.Length==2,"invitation round trip");
+            Check(!Invite.TryParse("mouseDz://invalid",out decoded),"malformed invitation");
+            Check(!Invite.TryParse(new string('A',4097),out decoded),"oversized invitation");
+            invite.Addresses=new[]{"not-an-ip"};Check(!Invite.TryParse(invite.Encode(),out decoded),"invalid address");
+            invite.Addresses=new[]{"0.0.0.0"};Check(!Invite.TryParse(invite.Encode(),out decoded),"unspecified address");
+            invite.Addresses=new[]{"192.168.1.20"};invite.Fingerprint="bad";Check(!Invite.TryParse(invite.Encode(),out decoded),"invalid invitation identity");
+            Check(Updater.ParseVersion("v0.10.0")>Updater.ParseVersion("0.2.0"),"numeric update order");
+            Check(Updater.ParseVersion("0.2.0-beta")==null && Updater.ParseVersion("1.2")==null && Updater.ParseVersion("9999999999999.2.0")==null,"malformed versions rejected");
+            var asset=new ReleaseAsset{Name="mouseDz.exe",Url="https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz.exe",Size=2000,Digest="sha256:"+new string('a',64)};
+            Check(Updater.ValidAsset(asset),"valid update asset");
+            asset.Url="https://github.com/other/repo/releases/download/v0.3.0/mouseDz.exe";Check(!Updater.ValidAsset(asset),"other update repository rejected");
+            asset.Url="http://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz.exe";Check(!Updater.ValidAsset(asset),"plain HTTP rejected");
+            asset.Url="https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz.exe";asset.Digest=null;Check(!Updater.ValidAsset(asset),"missing update digest rejected");
+            asset.Digest="sha256:"+new string('a',64);asset.Size=16000000;Check(!Updater.ValidAsset(asset),"oversized update rejected");asset.Size=2000;
+            Version latest;Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.1.0",Assets=new[]{asset}}},out latest)==null,"downgrade ignored");
+            Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.3.0",Assets=new[]{asset}},new ReleaseInfo{Tag="v0.4.0",Draft=true,Assets=new[]{asset}}},out latest)==asset && latest.ToString()=="0.3.0","newest published valid release selected");
+            Check(!Updater.InsideCache(Path.Combine(Path.GetTempPath(),"untrusted.exe")),"update paths restricted");
+            Network(true);Network(false);Network(true,true,true);Network(true,true,false);
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial and update policy.\r\n");
         } catch(Exception e) {File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),e.ToString());Environment.ExitCode=1;}
     }
 }

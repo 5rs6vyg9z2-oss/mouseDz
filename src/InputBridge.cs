@@ -15,6 +15,7 @@ sealed class InputBridge : IDisposable {
     readonly HashSet<int> buttons=new HashSet<int>();
     public volatile bool Ready;
     public int Edge;
+    public bool IsControlling {get{lock(gate)return sending||receiving;}}
     bool sending,receiving,controlHeld,altHeld;
     int receiveEdge;
     Point anchor,returnPoint;
