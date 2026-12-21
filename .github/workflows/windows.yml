@@ -1,0 +1,32 @@
+name: Windows build and tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+      - name: Test protocol and authenticated transport
+        shell: pwsh
+        run: |
+          $p = Start-Process ./mouseDz.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru
+          if (!$p.WaitForExit(30000)) { $p.Kill(); throw 'Test timeout' }
+          Get-Content ./test-results.txt
+          if ($p.ExitCode -ne 0) { throw 'Tests failed' }
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -LiteralPath mouseDz.exe,mouseDz.exe.config,README.md,LEIA-ME.md,LICENSE,SECURITY.md -DestinationPath mouseDz-windows-x64.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mouseDz-windows-x64
+          path: mouseDz-windows-x64.zip
+          if-no-files-found: error

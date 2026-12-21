@@ -1,0 +1,9 @@
+mouseDz.exe
+*.zip
+*.lnk
+test-results.txt
+*.dpapi
+*.pfx
+*.p12
+*.key
+.vs/
