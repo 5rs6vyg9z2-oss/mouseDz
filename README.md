@@ -4,7 +4,11 @@ Compartilhe mouse e teclado entre dois computadores Windows pela rede local. Atr
 
 ## Download
 
-Baixe o ZIP em [Releases](../../releases), extraia em cada computador e abra `mouseDz.exe`.
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.1.0/mouseDz.exe)
+
+**[Baixar executável para Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.1.0/mouseDz.exe)** · [Baixar ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.1.0/mouseDz-0.1.0-windows-x64.zip)
+
+Baixe o executável em cada computador e abra `mouseDz.exe`. O ZIP inclui o mesmo programa, a configuração de runtime e a documentação.
 
 **Versão 0.1.0: prévia para testes.** A conexão TLS e o protocolo foram testados localmente. A passagem de entrada entre dois computadores físicos ainda precisa de validação.
 
