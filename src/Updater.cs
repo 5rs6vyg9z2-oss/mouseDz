@@ -48,6 +48,7 @@ static class Updater {
         return a.Digest.StartsWith("sha256:",StringComparison.Ordinal) && Identity.Valid(a.Digest.Substring(7).ToUpperInvariant());
     }
     static byte[] Download(string url,int limit) {
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var request=(HttpWebRequest)WebRequest.Create(url);request.UserAgent="mouseDz/"+CurrentVersion;
         request.Timeout=15000;request.ReadWriteTimeout=15000;request.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
         using(var response=(HttpWebResponse)request.GetResponse())using(var input=response.GetResponseStream())using(var output=new MemoryStream()) {
