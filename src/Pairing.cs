@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Serialization;
 
@@ -16,8 +17,14 @@ sealed class Invite {
     public string Encode() {
         return Prefix+Convert.ToBase64String(Encoding.UTF8.GetBytes(Name+"\n"+string.Join(",",Addresses)+"\n"+Fingerprint));
     }
+    public static string Extract(string text) {
+        text=(text??"").Trim();if(text.Length>8192)return "";
+        text=text.Replace("\u200B","").Replace("\uFEFF","");
+        var match=Regex.Match(text,@"mouseDz://[A-Za-z0-9+/=]+",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+        return match.Success?match.Value:text;
+    }
     public static bool TryParse(string text,out Invite invite) {
-        invite=null;text=(text??"").Trim();
+        invite=null;text=Extract(text);
         if(text.Length>4096 || !text.StartsWith(Prefix,StringComparison.OrdinalIgnoreCase))return false;
         try {
             string[] fields=Encoding.UTF8.GetString(Convert.FromBase64String(text.Substring(Prefix.Length))).Split('\n');

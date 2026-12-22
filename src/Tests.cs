@@ -39,6 +39,9 @@ static class Tests {
             Check(Native.InputSize()==(IntPtr.Size==8?40:28),"Windows input ABI");
             var invite=new Invite{Name="Notebook",Addresses=new[]{"192.168.1.20","10.0.0.5"},Fingerprint=new string('A',64)};
             Invite decoded;Check(Invite.TryParse(invite.Encode(),out decoded) && decoded.Name=="Notebook" && decoded.Fingerprint==invite.Fingerprint && decoded.Addresses.Length==2,"invitation round trip");
+            Check(Invite.TryParse("Convite: <"+invite.Encode()+">",out decoded) && decoded.Fingerprint==invite.Fingerprint,"invitation in message");
+            Check(Invite.TryParse("\uFEFF"+invite.Encode().Insert(20,"\u200B"),out decoded),"invisible formatting ignored");
+            Check(!Invite.TryParse(new string('A',8193)+invite.Encode(),out decoded),"large clipboard text rejected");
             Check(!Invite.TryParse("mouseDz://invalid",out decoded),"malformed invitation");
             Check(!Invite.TryParse(new string('A',4097),out decoded),"oversized invitation");
             invite.Addresses=new[]{"not-an-ip"};Check(!Invite.TryParse(invite.Encode(),out decoded),"invalid address");
@@ -59,6 +62,16 @@ static class Tests {
             var targets=new Invite{Name="NOTEBOOK",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==2 && targets[0]=="NOTEBOOK" && targets[1]=="192.168.1.20","hostname reconnect fallback");
             targets=new Invite{Name="invalid/name",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==1,"invalid hostname excluded");
             Network(true);Network(false);Network(true,true,true);Network(true,true,false);
+            using(var form=new MainForm()){
+                var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                typeof(MainForm).GetMethod("Busy",flags).Invoke(form,new object[]{true});
+                var box=(System.Windows.Forms.TextBox)typeof(MainForm).GetField("invitation",flags).GetValue(form);
+                var paste=(System.Windows.Forms.Button)typeof(MainForm).GetField("paste",flags).GetValue(form);
+                Check(box.Enabled && paste.Enabled,"paste remains enabled in receive mode");
+                var incoming=new Invite{Name="NOTEBOOK-TEST",Addresses=new[]{"192.168.1.20"},Fingerprint=new string('A',64)};
+                typeof(MainForm).GetMethod("ApplyInvitation",flags).Invoke(form,new object[]{"Convite: <"+incoming.Encode()+">"});
+                Check(box.Text==incoming.Encode() && box.Enabled,"pasted invitation loads controller field");
+            }
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial and update policy.\r\n");
         } catch(Exception e) {File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),e.ToString());Environment.ExitCode=1;}
     }

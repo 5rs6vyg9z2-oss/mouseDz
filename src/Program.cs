@@ -142,7 +142,7 @@ sealed class MainForm : Form {
     readonly TextBox invitation=new TextBox(), localInvite=new TextBox();
     readonly ComboBox side=new ComboBox();
     readonly Label status=new Label();
-    readonly Button listen=new Button(), connect=new Button(), stop=new Button(), copy=new Button(), paste=new Button();
+    readonly Button listen=new Button(), connect=new Button(), stop=new Button(), copy=new Button(), paste=new Button(), saveInvite=new Button(), importInvite=new Button();
     readonly CheckBox automatic=new CheckBox(), startup=new CheckBox();
     readonly NotifyIcon tray=new NotifyIcon();
     readonly InputBridge bridge;
@@ -159,7 +159,7 @@ sealed class MainForm : Form {
     bool applyingUpdate;
     readonly Label updateStatus=new Label();
     public MainForm(bool startHidden=false) {
-        Text="mouseDz · teste 0.2.1";ClientSize=new Size(720,550);MinimumSize=new Size(736,589);
+        Text="mouseDz · teste 0.2.2";ClientSize=new Size(720,550);MinimumSize=new Size(736,589);
         StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);
         BackColor=Color.FromArgb(24,27,35);ForeColor=Color.WhiteSmoke;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -168,14 +168,14 @@ sealed class MainForm : Form {
         panel.Controls.Add(new Label{Text="mouseDz | Conecte seus computadores",AutoSize=true,Font=new Font(Font.FontFamily,15,FontStyle.Bold)});
         panel.Controls.Add(Description("NO COMPUTADOR QUE RECEBERÁ O CONTROLE",true));
         listen.Text="1. Receber neste PC";copy.Text="2. Copiar convite";
-        panel.Controls.Add(Buttons(listen,copy));copy.Enabled=false;
+        saveInvite.Text="Salvar convite em arquivo";panel.Controls.Add(Buttons(listen,copy,saveInvite));copy.Enabled=saveInvite.Enabled=false;
         localInvite.ReadOnly=true;localInvite.Width=650;panel.Controls.Add(localInvite);
         panel.Controls.Add(Description("Envie o convite ao computador principal por um canal de confiança. Confirme o primeiro acesso nesta janela.",false));
-        panel.Controls.Add(Description("NO COMPUTADOR PRINCIPAL",true));
-        invitation.Width=650;invitation.Text=preferences.LastInvite??"";panel.Controls.Add(invitation);
+        panel.Controls.Add(Description("COLE ABAIXO O CONVITE DO OUTRO COMPUTADOR",true));
+        invitation.Width=650;invitation.MaxLength=8192;invitation.ShortcutsEnabled=true;invitation.Text=preferences.LastInvite??"";panel.Controls.Add(invitation);
         paste.Text="Colar convite";connect.Text="Conectar";stop.Text="Desconectar";
         side.DropDownStyle=ComboBoxStyle.DropDownList;side.Items.AddRange(new object[]{"Outro PC à direita","Outro PC à esquerda"});side.SelectedIndex=preferences.Edge;side.Width=190;
-        var controls=Buttons(paste,connect,stop);controls.Controls.Add(side);panel.Controls.Add(controls);
+        importInvite.Text="Abrir convite";var controls=Buttons(paste,importInvite,connect,stop);controls.Controls.Add(side);panel.Controls.Add(controls);
         automatic.Text="Lembrar e reconectar automaticamente";automatic.AutoSize=true;automatic.Checked=preferences.AutoReconnect;panel.Controls.Add(automatic);
         startup.Text="Iniciar com o Windows (após entrar na conta)";startup.AutoSize=true;
         try{startup.Checked=StartupEntry.Enabled;}catch{}
@@ -192,7 +192,10 @@ sealed class MainForm : Form {
         bridge=new InputBridge(p=>{var current=session;if(current!=null)current.Send(p);},SetStatus);
         listen.Click+=(s,e)=>StartListening();connect.Click+=(s,e)=>StartConnecting(false);stop.Click+=(s,e)=>Stop();
         copy.Click+=(s,e)=>{try{Clipboard.SetText(localInvite.Text);SetStatus("Convite copiado. Cole no mouseDz do outro PC e clique Conectar.");}catch(ExternalException){SetStatus("A área de transferência está ocupada. Selecione o convite e copie com Ctrl+C.");}};
-        paste.Click+=(s,e)=>{try{if(Clipboard.ContainsText())invitation.Text=Clipboard.GetText().Trim();}catch(ExternalException){SetStatus("A área de transferência está ocupada. Cole com Ctrl+V.");}};
+        paste.Click+=(s,e)=>PasteInvitation();
+        invitation.KeyDown+=(s,e)=>{if((e.Control && e.KeyCode==Keys.V)||(e.Shift && e.KeyCode==Keys.Insert)){e.SuppressKeyPress=true;e.Handled=true;PasteInvitation();}};
+        invitation.TextChanged+=(s,e)=>{if(listener!=null || pendingSocket!=null || session!=null){if(!bridge.IsControlling){Stop();SetStatus("Modo receber encerrado. Cole o convite do outro PC e clique Conectar.");}}};
+        saveInvite.Click+=(s,e)=>SaveInvitation();importInvite.Click+=(s,e)=>OpenInvitation();
         automatic.CheckedChanged+=(s,e)=>{preferences.AutoReconnect=automatic.Checked;if(!automatic.Checked){wantReconnect=false;receiveWanted=false;}else{receiveWanted=preferences.ReceiveMode;Invite known;wantReconnect=!receiveWanted && Invite.TryParse(preferences.LastInvite,out known);}SavePreferences();};
         var menu=new ContextMenuStrip();menu.Items.Add("Abrir",null,(s,e)=>{Show();WindowState=FormWindowState.Normal;Activate();});
         menu.Items.Add("Devolver controle",null,(s,e)=>bridge.ReturnLocal());menu.Items.Add("Sair",null,(s,e)=>Close());
@@ -203,6 +206,7 @@ sealed class MainForm : Form {
         Shown+=(s,e)=>{Updater.MarkReady();CheckUpdates();if(preferences.AutoReconnect){if(preferences.ReceiveMode)StartListening();else if(!string.IsNullOrEmpty(preferences.LastInvite))StartConnecting(false);}if(startHidden && ((preferences.ReceiveMode && preferences.TrustedFingerprints.Count>0)||!string.IsNullOrEmpty(preferences.LastInvite)))Hide();};
         FormClosing+=(s,e)=>{closing=true;retry.Dispose();Stop();bridge.Dispose();tray.Dispose();cert.Dispose();};
     }
+    protected override void Dispose(bool disposing){if(disposing && !closing){closing=true;retry.Dispose();if(bridge!=null){Stop();bridge.Dispose();}tray.Dispose();if(cert!=null)cert.Dispose();}base.Dispose(disposing);}
     void CheckUpdates(){if(pendingUpdate!=null){ApplyPendingUpdate();return;}Updater.Check(text=>UI(()=>updateStatus.Text=text),package=>UI(()=>{pendingUpdate=package;updateStatus.Text="Versão "+package.Version+" pronta. Aguardando o controle ficar livre para instalar.";ApplyPendingUpdate();}));}
     void ApplyPendingUpdate(){if(pendingUpdate==null||applyingUpdate||bridge.IsControlling)return;try{Updater.Install(pendingUpdate);applyingUpdate=true;Close();}catch(Exception e){pendingUpdate=null;updateStatus.Text="Não foi possível instalar: "+e.Message;}}
     Label Description(string text,bool bold){return new Label{Text=text,AutoSize=true,MaximumSize=new Size(650,0),Margin=new Padding(3,14,3,5),Font=new Font(Font,bold?FontStyle.Bold:FontStyle.Regular),ForeColor=bold?Color.WhiteSmoke:Color.LightGray};}
@@ -210,7 +214,19 @@ sealed class MainForm : Form {
     void UI(Action action){if(closing||IsDisposed)return;try{BeginInvoke(action);}catch(InvalidOperationException){}}
     void SetStatus(string text){UI(()=>status.Text=text);}
     void SavePreferences(){try{preferences.Save();}catch(Exception e){SetStatus("Conexão disponível, mas não foi possível salvar as preferências: "+e.Message);}}
-    void Busy(bool value){invitation.Enabled=paste.Enabled=side.Enabled=listen.Enabled=connect.Enabled=!value;copy.Enabled=listener!=null;}
+    void Busy(bool value){side.Enabled=listen.Enabled=connect.Enabled=!value;invitation.Enabled=paste.Enabled=importInvite.Enabled=true;copy.Enabled=saveInvite.Enabled=listener!=null;}
+    void PasteInvitation(){
+        try{string text=Clipboard.GetText(TextDataFormat.UnicodeText);if(string.IsNullOrWhiteSpace(text))text=Clipboard.GetText(TextDataFormat.Text);if(string.IsNullOrWhiteSpace(text)){SetStatus("Não há texto na área de transferência deste PC. Envie o convite do outro computador por mensagem ou use Abrir convite.");return;}ApplyInvitation(text);}
+        catch(ExternalException){SetStatus("A área de transferência está ocupada. Copie novamente e tente Colar convite, ou use Abrir convite.");}
+    }
+    void ApplyInvitation(string text){
+        if(bridge.IsControlling){SetStatus("Use Ctrl+Alt+F12 antes de trocar o convite.");return;}
+        Invite parsed;if(!Invite.TryParse(text,out parsed)){SetStatus("O texto não contém um convite válido. No OUTRO PC, use Receber neste PC → Copiar convite e envie o texto completo, que começa com mouseDz://.");invitation.Focus();return;}
+        if(parsed.Fingerprint==Identity.Fingerprint(cert)){SetStatus("Este convite é deste PC. Copie o convite do OUTRO computador.");invitation.Focus();return;}
+        Stop();invitation.Text=parsed.Encode();invitation.Focus();invitation.SelectionStart=invitation.TextLength;SetStatus("Convite de "+parsed.Name+" carregado. Escolha o lado e clique Conectar.");
+    }
+    void SaveInvitation(){using(var dialog=new SaveFileDialog{Filter="Convite mouseDz (*.mouseDz)|*.mouseDz",FileName=Environment.MachineName+".mouseDz"}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;try{File.WriteAllText(dialog.FileName,localInvite.Text);SetStatus("Convite salvo. Leve o arquivo ao outro PC e use Abrir convite.");}catch(Exception e){SetStatus("Não foi possível salvar: "+e.Message);}}}
+    void OpenInvitation(){using(var dialog=new OpenFileDialog{Filter="Convite mouseDz (*.mouseDz;*.txt)|*.mouseDz;*.txt|Todos os arquivos (*.*)|*.*"}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;try{if(new FileInfo(dialog.FileName).Length>8192)throw new IOException("Arquivo maior que um convite válido.");ApplyInvitation(File.ReadAllText(dialog.FileName));}catch(Exception e){SetStatus("Não foi possível abrir: "+e.Message);}}}
     bool Authorize(X509Certificate remote,string remoteAddress){
         if(closing||remote==null)return false;
         string fingerprint=Identity.Fingerprint(remote);if(fingerprint==Identity.Fingerprint(cert))return false;

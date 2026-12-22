@@ -1,4 +1,4 @@
-# mouseDz 0.2.1 — instruções rápidas
+# mouseDz 0.2.2 — instruções rápidas
 
 Requer dois PCs Windows 10/11 x64, .NET Framework 4.8 e a mesma rede local confiável. Use a versão mais recente nos dois lados.
 
@@ -17,6 +17,11 @@ Lembrar e reconectar automaticamente é opcional. Ative nos dois PCs para retoma
 Faça o primeiro pareamento e marque Iniciar com o Windows nos dois computadores. A opção também ativa a reconexão automática. Ao entrar na conta do Windows, o aplicativo retoma o papel salvo e tenta novamente se a rede ainda não estiver pronta. Com pareamento salvo, abre na área de notificação.
 
 O nome do computador é tentado além dos IPs do convite; a resolução depende da rede. Se nenhum endereço funcionar após uma mudança de rede, gere novo convite. Sem um pareamento inicial, não existe computador autorizado para conectar automaticamente. Não mova/apague o executável após ativar a inicialização; reative a opção se trocar de pasta.
+
+## Colar ou abrir o convite
+Use o campo COLE ABAIXO O CONVITE DO OUTRO COMPUTADOR. Ele aceita Colar convite, Ctrl+V e Shift+Insert e permanece disponível no modo receber. Ao carregar um convite válido do outro PC, o mouseDz sai da espera local para permitir conectar.
+
+Copiar em um PC não faz o texto aparecer na área de transferência do outro. Envie por mensagem, ou salve um arquivo .mouseDz com Salvar convite em arquivo e leve-o ao outro PC para usar Abrir convite. O programa mostra orientações quando o clipboard está vazio, ocupado, contém texto inválido ou traz o convite do próprio PC.
 
 ## Voltar ao controle local
 Ctrl+Alt+F12, atravessar a borda de entrada no receptor ou usar um dispositivo físico no receptor devolvem o controle. Fechar/desconectar tenta liberar as teclas/botões remotos.

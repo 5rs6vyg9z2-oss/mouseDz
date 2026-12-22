@@ -4,11 +4,11 @@ Mouse e teclado entre dois computadores Windows na rede local. Atravesse a borda
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.1/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.2/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.1/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.1/mouseDz-0.2.1-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.2/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.2/mouseDz-0.2.2-windows-x64.zip)
 
-**0.2.1 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
+**0.2.2 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
 
 ## Conectar sem digitar IP ou códigos longos nos dois lados
 
@@ -17,6 +17,10 @@ Mouse e teclado entre dois computadores Windows na rede local. Atravesse a borda
 3. No principal, clique em **Colar convite**, escolha direita/esquerda e clique **Conectar**.
 4. No receptor, confirme **Autorizar computador** somente se você acabou de iniciar essa conexão.
 5. Atravesse a borda escolhida para controlar o outro PC.
+
+O campo do convite do outro PC e o botão Colar permanecem disponíveis mesmo após ativar Receber neste PC. Ctrl+V e Shift+Insert usam a mesma validação do botão. Ao carregar um convite válido, o modo de espera local é encerrado para permitir Conectar.
+
+A área de transferência não é compartilhada entre computadores: envie o convite por mensagem ou use **Salvar convite em arquivo** no receptor e **Abrir convite** no principal. Textos enviados dentro de mensagens e caracteres invisíveis de formatação são tratados; conteúdo inválido ou convite do próprio PC mostra uma orientação.
 
 O convite já inclui os IPs e a identidade do receptor. O programa tenta os endereços automaticamente e lembra os computadores autorizados. Se o IP do receptor mudar, gere um novo convite.
 
