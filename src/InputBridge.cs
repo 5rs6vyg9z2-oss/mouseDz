@@ -142,7 +142,9 @@ static class Native {
     [DllImport("user32.dll")]public static extern bool GetCursorPos(out Point p);
     [DllImport("user32.dll")]public static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll",SetLastError=true)]static extern uint SendInput(uint count,Input[] inputs,int size);
-    static void Send(Input value){if(SendInput(1,new[]{value},Marshal.SizeOf(typeof(Input)))!=1)throw new InvalidOperationException("O Windows bloqueou a entrada. Teste em uma janela sem privilégios de administrador.");}
+    [ThreadStatic] static Input[] inputBuffer;
+    static readonly int inputSize=Marshal.SizeOf(typeof(Input));
+    static void Send(Input value){if(inputBuffer==null)inputBuffer=new Input[1];inputBuffer[0]=value;if(SendInput(1,inputBuffer,inputSize)!=1)throw new InvalidOperationException("O Windows bloqueou a entrada. Teste em uma janela sem privilégios de administrador.");}
     static void Mouse(int x,int y,uint data,uint flags){var i=new Input();i.value.mouse=new MouseInput{dx=x,dy=y,data=data,flags=flags};Send(i);}
     public static void Move(int x,int y){Mouse(x,y,0,1);}
     public static void Wheel(int amount,bool horizontal){Mouse(0,0,unchecked((uint)amount),horizontal ? 0x1000u : 0x800u);}

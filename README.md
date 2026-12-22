@@ -4,11 +4,11 @@ Mouse e teclado entre dois computadores Windows na rede local. Atravesse a borda
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.2/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.3/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.2/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.2/mouseDz-0.2.2-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.3/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.3/mouseDz-0.2.3-windows-x64.zip)
 
-**0.2.2 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
+**0.2.3 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
 
 ## Conectar sem digitar IP ou códigos longos nos dois lados
 
@@ -40,6 +40,14 @@ A instalação aguarda o controle de entrada ficar livre, substitui o executáve
 
 **Buscar atualizações** permite verificar novamente sem reiniciar. O executável precisa estar em uma pasta gravável pelo usuário. Não coloque o programa dentro do ZIP nem em uma pasta de sistema.
 
+## Fluidez e retomada da conexão
+
+O transporte envia cada mensagem em uma única escrita e agrupa apenas dados já na fila, sem introduzir espera para formar lotes. Movimentos adjacentes podem ser combinados; cliques, teclas e roda preservam sua ordem. A fila é limitada e devolver o controle descarta entradas antigas. O protocolo permanece compatível com as versões 0.2 anteriores.
+
+Com Iniciar com o Windows e reconexão automática ativos nos dois PCs, o pareamento salvo é retomado após entrar na conta e a rede estar disponível. Uma interrupção durante a autenticação permite nova tentativa; identidade diferente continua sendo recusada. Tentativas ocorrem a cada dez segundos quando não há conexão. Uma perda silenciosa pode levar até o timeout de leitura, além da próxima tentativa, para ser percebida.
+
+Não há garantia de latência zero. Os testes de reconexão foram locais, sem reiniciar fisicamente os computadores; a fluidez real depende da rede e precisa ser medida entre as máquinas.
+
 ## Requisitos e funcionamento
 
 - Windows 10/11 x64, .NET Framework 4.8 e rede local confiável.
@@ -68,6 +76,7 @@ Compilação com o C# do .NET Framework do Windows, sem pacotes externos. Os tes
 | Arquivo | Responsabilidade |
 |---|---|
 | `src/Program.cs` | Interface, identidade e transporte |
+| `src/PacketQueue.cs` | Fila limitada e combinação de movimentos |
 | `src/Pairing.cs` | Convites e preferências |
 | `src/InputBridge.cs` | Bordas e restauração de entrada |
 | `src/StartupEntry.cs` | Inicialização na conta do Windows |

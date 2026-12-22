@@ -1,4 +1,4 @@
-# mouseDz 0.2.2 — instruções rápidas
+# mouseDz 0.2.3 — instruções rápidas
 
 Requer dois PCs Windows 10/11 x64, .NET Framework 4.8 e a mesma rede local confiável. Use a versão mais recente nos dois lados.
 
@@ -34,6 +34,11 @@ Ctrl+Alt+F12, atravessar a borda de entrada no receptor ou usar um dispositivo f
 - Verifique a confirmação de primeiro acesso no receptor.
 - Se mudou de rede, copie um convite novo.
 - Observe a mensagem de erro na janela; recusa de identidade não provoca conexão sem criptografia.
+
+## Retomar após desligar e religar
+Ative Iniciar com o Windows e reconexão automática nos dois PCs após o primeiro pareamento. Ao entrar na conta do Windows e a rede voltar, o computador principal tenta se reconectar a cada dez segundos. O receptor precisa estar ligado, com sua conta aberta e o mouseDz recebendo conexões. Se nome e IPs não forem mais alcançáveis após mudar de rede, gere um convite novo. Desconectar suspende as tentativas na sessão atual.
+
+A versão 0.2.3 reduz escritas de rede e evita acumular movimentos antigos. Não há garantia de latência zero; a rede continua influenciando o atraso.
 
 ## Atualizações
 O programa verifica as releases do repositório ao abrir e permite uma verificação manual em Buscar atualizações. Atualizações válidas são baixadas por HTTPS, verificadas com SHA-256 e instaladas quando o controle estiver livre. O aplicativo reabre e preserva os dados do usuário. Há cópia anterior e tentativa de recuperação se a interface nova não confirmar que abriu. Não execute o programa dentro do ZIP ou numa pasta sem permissão de gravação.

@@ -62,7 +62,9 @@ static class Identity {
 struct Packet {
     public byte Type; public int A, B, C;
     public Packet(byte type, int a, int b, int c) { Type=type; A=a; B=b; C=c; }
-    public void Write(BinaryWriter w) { w.Write(Type); w.Write(A); w.Write(B); w.Write(C); w.Flush(); }
+    public void Encode(byte[] buffer,int offset){buffer[offset]=Type;WriteInt(buffer,offset+1,A);WriteInt(buffer,offset+5,B);WriteInt(buffer,offset+9,C);}
+    static void WriteInt(byte[] buffer,int offset,int value){for(int i=0;i<4;i++)buffer[offset+i]=(byte)(value>>(8*i));}
+    public void Write(BinaryWriter w) {var bytes=new byte[13];Encode(bytes,0);w.Write(bytes);w.Flush();}
     public static Packet Read(BinaryReader r) { return new Packet(r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32()); }
     public bool Valid() {
         switch(Type) {
@@ -84,8 +86,9 @@ sealed class Connection : IDisposable {
     readonly Func<X509Certificate,bool> authorize;
     public string LastError {get; private set;}
     public bool WasAuthenticated {get; private set;}
+    public bool IdentityRejected {get; private set;}
     SslStream stream;
-    readonly BlockingCollection<Packet> queue = new BlockingCollection<Packet>(1024);
+    readonly PacketQueue queue = new PacketQueue();
     int stopped;
     public event Action<Packet> Received;
     public event Action Closed;
@@ -93,11 +96,12 @@ sealed class Connection : IDisposable {
     public event Action<string> Status;
     public Connection(TcpClient tcp, X509Certificate2 cert, string expected, bool server, Func<X509Certificate,bool> authorize=null) { this.tcp=tcp; this.cert=cert; this.expected=expected; this.server=server; this.authorize=authorize; }
     public void Start() { new Thread(Run) { IsBackground=true }.Start(); }
+    bool ValidatePeer(X509Certificate peer){bool allowed=Identity.Matches(peer,expected) || (server && peer!=null && authorize!=null && authorize(peer));if(!allowed)IdentityRejected=true;return allowed;}
     void Run() {
         try {
             tcp.NoDelay=true;
             tcp.ReceiveTimeout=10000; tcp.SendTimeout=5000;
-            stream=new SslStream(tcp.GetStream(), false, (s,c,chain,errors)=>Identity.Matches(c,expected) || (server && c!=null && authorize!=null && authorize(c)));
+            stream=new SslStream(tcp.GetStream(), false, (s,c,chain,errors)=>ValidatePeer(c));
             stream.ReadTimeout=60000; stream.WriteTimeout=5000;
             if(server) stream.AuthenticateAsServer(cert,true,SslProtocols.Tls12,false);
             else stream.AuthenticateAsClient("mouseDz",new X509CertificateCollection(new[]{cert}),SslProtocols.Tls12,false);
@@ -119,18 +123,22 @@ sealed class Connection : IDisposable {
     }
     void WriteLoop() {
         try {
-            using(var writer=new BinaryWriter(stream)) while(Volatile.Read(ref stopped)==0) {
-                Packet p;
-                if(!queue.TryTake(out p,1000)) p=new Packet(0,0,0,0);
-                p.Write(writer);
+            byte[] buffer=new byte[13*32];
+            while(Volatile.Read(ref stopped)==0) {
+                Packet p;if(!queue.Take(out p,1000))p=new Packet(0,0,0,0);
+                if(Volatile.Read(ref stopped)!=0)break;
+                p.Encode(buffer,0);int count=1;
+                while(count<32 && queue.Take(out p,0)){p.Encode(buffer,count*13);count++;}
+                stream.Write(buffer,0,count*13);
             }
         } catch(Exception e) { if(Volatile.Read(ref stopped)==0 && Status!=null) Status(LastError="Falha ao enviar: "+e.Message); Dispose(); }
     }
     public void Send(Packet p) {
-        if(Volatile.Read(ref stopped)==0 && !queue.TryAdd(p)) Dispose();
+        if(Volatile.Read(ref stopped)==0 && !queue.Add(p)) Dispose();
     }
     public void Dispose() {
         if(Interlocked.Exchange(ref stopped,1)!=0) return;
+        queue.Close();
         try { tcp.Close(); } catch { }
         if(Closed!=null) Closed();
     }
@@ -154,12 +162,13 @@ sealed class MainForm : Form {
     volatile bool closing;
     volatile bool wantReconnect;
     bool receiveWanted;
+    readonly HashSet<string> rejectedPeers=new HashSet<string>();
     int generation;
     UpdatePackage pendingUpdate;
     bool applyingUpdate;
     readonly Label updateStatus=new Label();
     public MainForm(bool startHidden=false) {
-        Text="mouseDz · teste 0.2.2";ClientSize=new Size(720,550);MinimumSize=new Size(736,589);
+        Text="mouseDz · teste 0.2.3";ClientSize=new Size(720,550);MinimumSize=new Size(736,589);
         StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);
         BackColor=Color.FromArgb(24,27,35);ForeColor=Color.WhiteSmoke;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -233,14 +242,16 @@ sealed class MainForm : Form {
         try{return (bool)Invoke((Func<bool>)(()=>{
             if(closing)return false;
             if(preferences.TrustedFingerprints.Contains(fingerprint))return true;
+            if(rejectedPeers.Contains(fingerprint))return false;
             Show();WindowState=FormWindowState.Normal;Activate();
             var answer=MessageBox.Show(this,"O computador "+remoteAddress+" quer controlar este PC.\n\nPermita somente se você acabou de iniciar essa conexão no outro computador. Ele ficará lembrado para os próximos acessos enquanto Receber estiver ativo.\n\nIdentidade: "+fingerprint,"Autorizar computador — mouseDz",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2);
-            if(answer!=DialogResult.Yes)return false;
+            if(answer!=DialogResult.Yes){rejectedPeers.Add(fingerprint);return false;}
             if(preferences.TrustedFingerprints.Count>=32)preferences.TrustedFingerprints.RemoveAt(0);
             preferences.TrustedFingerprints.Add(fingerprint);SavePreferences();return true;
         }));}catch(InvalidOperationException){return false;}
     }
     void StartListening(bool reconnect=false){
+        if(!reconnect)rejectedPeers.Clear();
         Stop();receiveWanted=true;preferences.ReceiveMode=true;preferences.AutoReconnect=automatic.Checked;SavePreferences();
         try{
             string[] addresses=Invite.LocalAddresses();
@@ -288,7 +299,7 @@ sealed class MainForm : Form {
         c.Received+=p=>bridge.Receive(p,server);
         c.Closed+=()=>{
             lock(gate){if(session!=c)return;session=null;bridge.Reset();}
-            UI(()=>{if(run!=generation)return;if(!server && !c.WasAuthenticated)wantReconnect=false;if(listener==null)Busy(false);status.Text=string.IsNullOrEmpty(c.LastError)?(listener!=null?"Desconectado. Aguardando o computador pareado.":"Desconectado."):c.LastError+" Confira o convite e a autorização no outro PC.";});
+            UI(()=>{if(run!=generation)return;if(!server && c.IdentityRejected)wantReconnect=false;if(listener==null)Busy(false);status.Text=string.IsNullOrEmpty(c.LastError)?(listener!=null?"Desconectado. Aguardando o computador pareado.":"Desconectado."):c.LastError+" Confira o convite e a autorização no outro PC.";});
         };
         c.Start();
     }
