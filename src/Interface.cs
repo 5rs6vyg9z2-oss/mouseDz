@@ -17,14 +17,14 @@ sealed partial class MainForm {
     readonly Button[] navigation={new ThemedButton(),new ThemedButton(),new ThemedButton(),new ThemedButton()};
     int clipboardAttempts;
     void BuildInterface(){
-        Text="mouseDz · 0.3.4";AutoScaleMode=AutoScaleMode.Dpi;KeyPreview=true;
+        Text="mouseDz · 0.3.5";AutoScaleMode=AutoScaleMode.Dpi;KeyPreview=true;
         ClientSize=new Size(900,Math.Max(560,Math.Min(740,Screen.PrimaryScreen.WorkingArea.Height-110)));MinimumSize=new Size(790,630);
         StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);BackColor=Theme.Background;ForeColor=Theme.Text;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(24,16,24,16),BackColor=Theme.Background};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.Absolute,78));root.RowStyles.Add(new RowStyle(SizeType.Absolute,54));root.RowStyles.Add(new RowStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         var header=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty};header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,110));
         var brand=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Margin=Padding.Empty};brand.Controls.Add(TextLabel("mouseDz",25,true,Theme.Text));brand.Controls.Add(TextLabel("Um mouse. Seus computadores.",10,false,Theme.Muted));header.Controls.Add(brand);
-        var version=TextLabel("0.3.4  /  PRÉVIA",9,true,Theme.Violet);version.Anchor=AnchorStyles.Right|AnchorStyles.Top;version.Margin=new Padding(0,13,0,0);header.Controls.Add(version);root.Controls.Add(header,0,0);
+        var version=TextLabel("0.3.5  /  PRÉVIA",9,true,Theme.Violet);version.Anchor=AnchorStyles.Right|AnchorStyles.Top;version.Margin=new Padding(0,13,0,0);header.Controls.Add(version);root.Controls.Add(header,0,0);
         var nav=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=4,RowCount=1,Margin=new Padding(0,0,0,8)};
         nav.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         string[] titles={"Controlar outro PC","Receber controle","Preferências","Compartilhar"};

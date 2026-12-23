@@ -16,6 +16,11 @@ static class SharingTests {
  }
  static FileOffer Offer(byte[] data,string name="dados.bin"){return new FileOffer{Id=Guid.NewGuid().ToString("N"),Name=name,Size=data.Length,Digest=ShareWire.Hash(data)};}
  public static void Run(Action<bool,string> assert){check=assert;
+  int attempts=0;bool delivered=false;
+  check(ClipboardAccess.Try(()=>{attempts++;if(attempts<4)throw new System.Runtime.InteropServices.ExternalException("busy");delivered=true;},()=>true,ms=>{})&&delivered&&attempts==4,"busy clipboard retries until delivery");
+  attempts=0;check(!ClipboardAccess.Try(()=>{attempts++;throw new System.Runtime.InteropServices.ExternalException("busy");},()=>true,ms=>{})&&attempts==6,"clipboard retries bounded per worker");
+  attempts=0;check(!ClipboardAccess.Try(()=>attempts++,()=>false,ms=>{})&&attempts==0,"clipboard cancellation prevents writes after disconnect or opt out");
+  attempts=0;check(!ClipboardAccess.Try(()=>{attempts++;throw new System.Runtime.InteropServices.ExternalException("busy");},()=>attempts==0,ms=>{})&&attempts==1,"clipboard cancellation interrupts retries");
   check(ShareWire.SafeName("relatório.txt"),"unicode file name accepted");foreach(string name in new[]{"../x","..\\x","CON","AUX.txt","x:stream","file.","file ","x"+(char)0+"y",""})check(!ShareWire.SafeName(name),"unsafe file name rejected: "+name);
   check(!new FileOffer{Id=Guid.NewGuid().ToString("N"),Name="a",Size=ShareWire.MaxFile+1,Digest=new string('a',64)}.Valid(),"oversize file rejected");
   using(var memory=new MemoryStream()){ShareWire.Write(memory,new ShareFrame(2,System.Text.Encoding.UTF8.GetBytes("Olá 🖱️\r\nlinha 2")));memory.Position=0;var frame=ShareWire.Read(memory);check(frame.Kind==2&&System.Text.Encoding.UTF8.GetString(frame.Data)=="Olá 🖱️\r\nlinha 2","sharing Unicode frame round trip");}
@@ -42,11 +47,19 @@ static class SharingTests {
    check(pair.A.SendText("Olá do A 🖱️\nsegunda linha")&&Wait(()=>fromA!=null)&&fromA=="Olá do A 🖱️\nsegunda linha","text A to B over TLS");
    check(pair.B.SendText("Texto B → A")&&Wait(()=>fromB!=null)&&fromB=="Texto B → A","text B to A over TLS");
    pair.B.SetOptions(false,true);check(Wait(()=>!pair.A.CanSendText)&&!pair.A.SendText("não enviar"),"clipboard opt-out respected on both directions");pair.B.SetOptions(true,true);check(Wait(()=>pair.A.CanSendText),"clipboard sharing resumes after opt-in");
+   check(pair.A.PeerTextEnabled&&pair.A.PeerReceiveFilesEnabled,"peer sharing permissions reported after negotiation");
+   check(MainForm.SharingSummary(pair.A,true,true).Contains("ativo nos dois PCs"),"sharing summary confirms both text permissions");
+   pair.B.SetOptions(false,false);check(Wait(()=>!pair.A.PeerTextEnabled&&!pair.A.PeerReceiveFilesEnabled)&&MainForm.SharingSummary(pair.A,true,true).Contains("desativado no outro PC"),"remote opt out identified instead of generic connected status");
+   pair.B.SetOptions(true,true);pair.B.RefreshOptions();check(Wait(()=>pair.A.CanSendText&&pair.A.CanSendFile),"capabilities refresh restores file and text availability");
+   int repeated=0;pair.B.TextReceived+=text=>{if(text=="texto repetido")Interlocked.Increment(ref repeated);};
+   pair.A.SendText("texto repetido");check(Wait(()=>repeated==1),"first identical text delivered");pair.B.SendText("resposta intermediária");check(Wait(()=>fromB=="resposta intermediária"),"intermediate reverse text delivered");pair.A.SendText("texto repetido");check(Wait(()=>repeated==2),"same text can be copied again after reverse clipboard change");
    check(!pair.A.SendText(new string('x',ShareWire.MaxText+1)),"large clipboard payload rejected");check(!pair.A.SendText(new string((char)0xd800,1)),"malformed clipboard Unicode does not crash sender");
    string input=Path.Combine(root,"origem.bin"),destination=Path.Combine(root,"recebido.bin");byte[] content=new byte[4*1024*1024];new Random(13).NextBytes(content);File.WriteAllBytes(input,content);
    string received=null;Action<FileOffer> accept=offer=>pair.B.Accept(offer.Id,destination);pair.B.FileOffered+=accept;pair.B.FileSaved+=path=>received=path;
    bool textDuring=false;pair.A.Status+=message=>{if(message.StartsWith("Enviando ")&&!textDuring){textDuring=true;pair.A.SendText("texto durante arquivo");}};
    check(pair.A.SendFile(input)&&Wait(()=>received!=null,15000),"file transfer completed over mutual TLS");check(ShareWire.Hash(File.ReadAllBytes(received))==ShareWire.Hash(content),"transferred file bytes match");check(Wait(()=>!pair.A.Busy)&&fromA=="texto durante arquivo","text delivered while bulk transfer is active");pair.B.FileOffered-=accept;
+   string reverse=null,reversePath=Path.Combine(root,"volta-🖱.bin");pair.A.FileOffered+=offer=>pair.A.Accept(offer.Id,reversePath);pair.A.FileSaved+=path=>reverse=path;
+   check(pair.B.SendFile(input)&&Wait(()=>reverse!=null,15000)&&Wait(()=>!pair.B.Busy),"reverse file transfer acknowledged");check(ShareWire.Hash(File.ReadAllBytes(reverse))==ShareWire.Hash(content),"reverse file bytes match with Unicode destination");
    Action<FileOffer> reject=offer=>pair.B.Reject(offer.Id);pair.B.FileOffered+=reject;check(pair.A.SendFile(input)&&Wait(()=>!pair.A.Busy),"file rejection releases sender");pair.B.FileOffered-=reject;
    string interrupted=Path.Combine(root,"cancelado.bin");Action<FileOffer> cancel=offer=>{pair.B.Accept(offer.Id,interrupted);pair.A.Cancel();};pair.B.FileOffered+=cancel;check(pair.A.SendFile(input)&&Wait(()=>!pair.A.Busy)&&Wait(()=>!pair.B.Busy),"file cancellation releases both sides");check(!File.Exists(interrupted)&&Directory.GetFiles(root,"*.mousedz.part").Length==0,"canceled transfer leaves no committed or partial file");pair.B.FileOffered-=cancel;
    pair.B.SetOptions(true,false);check(Wait(()=>!pair.A.CanSendFile)&&!pair.A.SendFile(input),"receiver can disable file requests");

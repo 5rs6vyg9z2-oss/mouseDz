@@ -13,13 +13,15 @@ sealed class SharingSession:IDisposable {
  public bool Negotiated{get{lock(gate)return negotiated;}}
  public bool IsClosed{get{return Volatile.Read(ref disposed)!=0;}}
  public bool Connected{get{return Volatile.Read(ref disposed)==0&&link.Connected;}}
+ public bool PeerTextEnabled{get{lock(gate)return negotiated&&peerText;}}
+ public bool PeerReceiveFilesEnabled{get{lock(gate)return negotiated&&peerFiles;}}
  public bool CanSendText{get{lock(gate)return Connected&&textAllowed&&peerText;}}
  public bool CanSendFile{get{lock(gate)return Connected&&peerFiles&&outgoing==null;}}
  public bool Busy{get{lock(gate)return outgoing!=null||incoming!=null||pending!=null;}}
  public SharingSession(SharingLink link,bool text,bool files){this.link=link;textAllowed=text;filesAllowed=files;link.Ready+=()=>{Caps();Notify();};link.Frame+=Receive;link.Error+=e=>Report("Compartilhamento interrompido: "+e);link.Closed+=()=>Dispose();}
  public void Start(){link.Start();}
  void Notify(){if(Changed!=null)Changed();}void Report(string message){if(Status!=null)Status(message);}
- void Caps(){link.Send(new ShareFrame(1,new[]{(byte)(textAllowed?1:0),(byte)(filesAllowed?1:0)}));}
+ void Caps(){byte[] options;lock(gate)options=new[]{(byte)(textAllowed?1:0),(byte)(filesAllowed?1:0)};link.Send(new ShareFrame(1,options));} public void RefreshOptions(){if(Connected)Caps();}
  public void SetOptions(bool text,bool files){lock(gate){textAllowed=text;filesAllowed=files;}if(!files)CancelIncoming();if(Connected)Caps();Notify();}
  public bool SendText(string text){try{byte[] bytes=new UTF8Encoding(false,true).GetBytes(text??"");if(!CanSendText||bytes.Length>ShareWire.MaxText)return false;return link.Send(new ShareFrame(2,bytes));}catch(EncoderFallbackException){return false;}}
  void Receive(ShareFrame frame){

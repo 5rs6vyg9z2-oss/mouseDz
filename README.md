@@ -4,11 +4,11 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.4/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.5/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.4/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.4/mouseDz-0.3.4-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.5/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.5/mouseDz-0.3.5-windows-x64.zip)
 
-**0.3.4 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
+**0.3.5 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
 
 ## Conectar
 
@@ -28,6 +28,8 @@ A 0.3.4 reduz a proteção inicial de retorno pela borda de 700 para 120 ms e po
 Abra **Compartilhar** nos dois PCs e ative **Sincronizar textos copiados entre os PCs**. Depois, copie normalmente com Ctrl+C em um computador e cole com Ctrl+V no outro. Funciona nos dois sentidos, inclusive para texto copiado em um aplicativo remoto enquanto o mouseDz o controla.
 
 A opção vem desligada. Quando ativa, novos textos copiados são enviados automaticamente ao computador pareado e conectado. Pause antes de copiar dados que queira manter somente no PC local. Não envia histórico do clipboard, imagens nem caminhos de arquivos. Limite: 1 MB em UTF-8 por texto. Uma marca de origem evita retransmissão infinita do texto recebido.
+
+A 0.3.5 repete operações quando o clipboard está ocupado, preserva o último texto recebido até conseguir aplicá-lo e permite recópias do mesmo texto após uma resposta. Ao desconectar ou desativar a opção, interrompe as tentativas. A aba Compartilhar mostra separadamente as permissões locais e remotas; elas são anunciadas novamente a cada 5 segundos. Conteúdo do clipboard não é gravado em logs nem em disco.
 
 ## Transferir arquivos
 

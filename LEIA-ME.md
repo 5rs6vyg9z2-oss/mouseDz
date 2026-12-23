@@ -1,4 +1,4 @@
-# mouseDz 0.3.4 — instruções rápidas
+# mouseDz 0.3.5 — instruções rápidas
 
 ## Parear os PCs
 No receptor: Receber controle → Gerar convite e receber → Copiar convite ou Salvar arquivo.

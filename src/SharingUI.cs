@@ -17,16 +17,18 @@ sealed partial class MainForm {
  const int SharingPort=48766;
  readonly CheckBox shareText=new CheckBox(),receiveFiles=new CheckBox();
  readonly Button sendFile=new ThemedButton(),cancelFile=new ThemedButton();
- readonly Label sharingStatus=new Label();
- readonly System.Windows.Forms.Timer shareRetryTimer=new System.Windows.Forms.Timer(),shareClipboardTimer=new System.Windows.Forms.Timer();
+ readonly Label sharingStatus=new Label(),sharingCapabilities=new Label();
+ readonly System.Windows.Forms.Timer shareRetryTimer=new System.Windows.Forms.Timer(),shareClipboardTimer=new System.Windows.Forms.Timer(),remoteClipboardTimer=new System.Windows.Forms.Timer(),clipboardMonitorTimer=new System.Windows.Forms.Timer();
  volatile SharingSession sharing;TcpListener shareListener;volatile TcpClient sharePending;int shareGeneration;
- bool shareServer;string shareAddress,shareFingerprint,lastSentText;int outboundReading,remoteWriting;string remoteText;
- bool clipboardRegistered,sharingWasConnected;int shareAcceptPending;
+ bool shareServer;string shareAddress,shareFingerprint;int outboundReading,remoteWriting;string remoteText;
+ bool clipboardRegistered,clipboardReadRequested;int shareAcceptPending;uint observedClipboardSequence;
+ [DllImport("user32.dll")]static extern uint GetClipboardSequenceNumber();
  [DllImport("user32.dll")]static extern bool AddClipboardFormatListener(IntPtr window);
  [DllImport("user32.dll")]static extern bool RemoveClipboardFormatListener(IntPtr window);
  protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);clipboardRegistered=AddClipboardFormatListener(Handle);}
  protected override void OnHandleDestroyed(EventArgs e){if(clipboardRegistered)RemoveClipboardFormatListener(Handle);clipboardRegistered=false;base.OnHandleDestroyed(e);}
- protected override void WndProc(ref Message m){if(m.Msg==0x031D && !closing && shareClipboardTimer!=null && shareText.Checked){shareClipboardTimer.Stop();shareClipboardTimer.Start();}base.WndProc(ref m);}
+ protected override void WndProc(ref Message m){if(m.Msg==0x031D && !closing && shareClipboardTimer!=null)ObserveClipboard();base.WndProc(ref m);}
+ void ObserveClipboard(){uint sequence=GetClipboardSequenceNumber();if(sequence==observedClipboardSequence)return;observedClipboardSequence=sequence;if(shareText.Checked){clipboardReadRequested=true;QueueClipboardRead();}}
  void BuildSharingPage(){
   var p=CardLayout(pages[3]);p.Controls.Add(TextLabel("Copiar, colar e enviar",19,true,Theme.Text));p.Controls.Add(Paragraph("Disponível entre computadores pareados com mouseDz 0.3.0 ou superior. O canal de transferência é separado do canal do mouse."));
   shareText.Text="Sincronizar textos copiados entre os PCs";shareText.AutoSize=true;shareText.ForeColor=Theme.Text;shareText.Checked=preferences.ShareText;shareText.Margin=new Padding(0,8,0,4);p.Controls.Add(shareText);
@@ -34,18 +36,25 @@ sealed partial class MainForm {
   receiveFiles.Text="Permitir pedidos de recebimento de arquivos";receiveFiles.AutoSize=true;receiveFiles.ForeColor=Theme.Text;receiveFiles.Checked=preferences.ReceiveFiles;receiveFiles.Margin=new Padding(0,4,0,8);p.Controls.Add(receiveFiles);
   p.Controls.Add(Paragraph("Cada arquivo precisa ser aceito no receptor, que escolhe onde salvar. Até 1 GB por arquivo, um envio por vez. Arquivos existentes não são substituídos."));
   sendFile.Text="Enviar arquivo…";StyleButton(sendFile,true);cancelFile.Text="Cancelar transferência";StyleButton(cancelFile,false);p.Controls.Add(Actions(sendFile,cancelFile));
-  sharingStatus.AutoSize=true;sharingStatus.MaximumSize=new System.Drawing.Size(740,0);sharingStatus.ForeColor=Theme.Violet;sharingStatus.Margin=new Padding(0,12,0,10);sharingStatus.Text="Conecte os computadores para compartilhar.";p.Controls.Add(sharingStatus);
-  shareText.CheckedChanged+=(s,e)=>{preferences.ShareText=shareText.Checked;lastSentText=null;SavePreferences();var current=sharing;if(current!=null)current.SetOptions(shareText.Checked,receiveFiles.Checked);RefreshSharing();};
+  sharingCapabilities.AutoSize=true;sharingCapabilities.MaximumSize=new System.Drawing.Size(740,0);sharingCapabilities.ForeColor=Theme.Text;sharingCapabilities.Margin=new Padding(0,12,0,4);p.Controls.Add(sharingCapabilities);
+  sharingStatus.AutoSize=true;sharingStatus.MaximumSize=new System.Drawing.Size(740,0);sharingStatus.ForeColor=Theme.Violet;sharingStatus.Margin=new Padding(0,4,0,10);sharingStatus.Text="Conecte os computadores para compartilhar.";p.Controls.Add(sharingStatus);
+  shareText.CheckedChanged+=(s,e)=>{preferences.ShareText=shareText.Checked;if(!shareText.Checked){clipboardReadRequested=false;Interlocked.Exchange(ref remoteText,null);remoteClipboardTimer.Stop();}SavePreferences();var current=sharing;if(current!=null)current.SetOptions(shareText.Checked,receiveFiles.Checked);RefreshSharing();};
   receiveFiles.CheckedChanged+=(s,e)=>{preferences.ReceiveFiles=receiveFiles.Checked;SavePreferences();var current=sharing;if(current!=null)current.SetOptions(shareText.Checked,receiveFiles.Checked);RefreshSharing();};
   sendFile.Click+=(s,e)=>{var current=sharing;if(current==null||!current.CanSendFile){sharingStatus.Text="Ative o recebimento de arquivos na aba Compartilhar do outro PC.";return;}using(var dialog=new OpenFileDialog{Title="Enviar arquivo ao computador conectado",Multiselect=false,CheckFileExists=true}){if(dialog.ShowDialog(this)==DialogResult.OK&&!current.SendFile(dialog.FileName))sharingStatus.Text="Já existe um envio ou o outro PC não está pronto.";}};
   cancelFile.Click+=(s,e)=>{var current=sharing;if(current!=null)current.Cancel();};
-  shareRetryTimer.Interval=5000;shareRetryTimer.Tick+=(s,e)=>TrySharing();shareRetryTimer.Start();shareClipboardTimer.Interval=150;shareClipboardTimer.Tick+=(s,e)=>{shareClipboardTimer.Stop();SendClipboardText();};RefreshSharing();
+  shareRetryTimer.Interval=5000;shareRetryTimer.Tick+=(s,e)=>TrySharing();shareRetryTimer.Start();shareClipboardTimer.Interval=100;shareClipboardTimer.Tick+=(s,e)=>{shareClipboardTimer.Stop();SendClipboardText();};remoteClipboardTimer.Interval=1000;remoteClipboardTimer.Tick+=(s,e)=>{remoteClipboardTimer.Stop();var current=sharing;if(current!=null)ApplyRemoteClipboard(current,shareGeneration);};observedClipboardSequence=GetClipboardSequenceNumber();clipboardMonitorTimer.Interval=500;clipboardMonitorTimer.Tick+=(s,e)=>ObserveClipboard();clipboardMonitorTimer.Start();RefreshSharing();
  }
- void RefreshSharing(){var current=sharing;sendFile.Enabled=current!=null&&current.CanSendFile;cancelFile.Enabled=current!=null&&current.Busy;}
+ void QueueClipboardRead(){if(closing)return;shareClipboardTimer.Stop();shareClipboardTimer.Start();}
+ void RefreshSharing(){var current=sharing;sendFile.Enabled=current!=null&&current.CanSendFile;cancelFile.Enabled=current!=null&&current.Busy;sharingCapabilities.Text=SharingSummary(current,shareText.Checked,receiveFiles.Checked);if(clipboardReadRequested&&current!=null&&current.CanSendText)QueueClipboardRead();}
+ internal static string SharingSummary(SharingSession current,bool text,bool files){
+  if(current==null||!current.Connected)return "Aguardando o canal de compartilhamento protegido.";
+  if(!current.Negotiated)return "Canal conectado; aguardando as opções do outro PC.";
+  return "Texto: "+(!text?"desativado neste PC":!current.PeerTextEnabled?"desativado no outro PC":"ativo nos dois PCs")+". Arquivos: "+(!current.PeerReceiveFilesEnabled?"outro PC não permite receber":"envio disponível")+"; "+(files?"este PC permite receber":"recebimento local desativado")+".";
+ }
  void StartSharing(Connection control,bool server){StopSharing();shareServer=server;shareAddress=control.RemoteAddress;shareFingerprint=control.PeerFingerprint;TrySharing();}
- void StopSharing(){Interlocked.Increment(ref shareGeneration);shareAddress=shareFingerprint=null;lastSentText=null;Interlocked.Exchange(ref remoteText,null);if(shareListener!=null){shareListener.Stop();shareListener=null;}if(sharePending!=null){try{sharePending.Close();}catch{}sharePending=null;}var current=sharing;sharing=null;sharingWasConnected=false;if(current!=null)current.Dispose();}
+ void StopSharing(){Interlocked.Increment(ref shareGeneration);shareAddress=shareFingerprint=null;clipboardReadRequested=false;remoteClipboardTimer.Stop();Interlocked.Exchange(ref remoteText,null);if(shareListener!=null){shareListener.Stop();shareListener=null;}if(sharePending!=null){try{sharePending.Close();}catch{}sharePending=null;}var current=sharing;sharing=null;if(current!=null)current.Dispose();}
  void TrySharing(){
-  if(closing||string.IsNullOrEmpty(shareFingerprint)||sharing!=null||sharePending!=null)return;int run=shareGeneration;string pin=shareFingerprint;
+  if(closing||string.IsNullOrEmpty(shareFingerprint)||sharePending!=null)return;if(sharing!=null){sharing.RefreshOptions();return;}int run=shareGeneration;string pin=shareFingerprint;
   if(shareServer){
    if(shareListener!=null)return;
    try{shareListener=new TcpListener(IPAddress.Any,SharingPort);shareListener.Start(2);var listener=shareListener;
@@ -59,7 +68,7 @@ sealed partial class MainForm {
  }
  void AttachSharing(TcpClient tcp,string pin,bool server,int run){
   var current=new SharingSession(new SharingLink(tcp,cert,pin,server),shareText.Checked,receiveFiles.Checked);sharing=current;
-  current.Changed+=()=>UI(()=>{if(sharing!=current)return;RefreshSharing();if(current.IsClosed){sharing=null;sharingWasConnected=false;sharingStatus.Text="Compartilhamento desconectado; aguardando reconexão.";}else if(current.Connected&&!sharingWasConnected){sharingWasConnected=true;sharingStatus.Text="Canal protegido conectado. Ative as opções desejadas nos dois PCs.";}});
+  current.Changed+=()=>UI(()=>{if(sharing!=current)return;if(current.IsClosed){sharing=null;Interlocked.Exchange(ref remoteText,null);remoteClipboardTimer.Stop();}RefreshSharing();});
   current.Status+=message=>UI(()=>{if(sharing==current){sharingStatus.Text=message;RefreshSharing();}});
   current.TextReceived+=text=>{if(run!=shareGeneration)return;Interlocked.Exchange(ref remoteText,text);ApplyRemoteClipboard(current,run);};
   current.FileOffered+=offer=>UI(()=>{
@@ -73,12 +82,25 @@ sealed partial class MainForm {
   current.Start();
  }
  void SendClipboardText(){
-  var current=sharing;if(current==null||!current.CanSendText||Interlocked.CompareExchange(ref outboundReading,1,0)!=0)return;int run=shareGeneration;
-  var worker=new Thread(()=>{try{var data=Clipboard.GetDataObject();if(data==null||SharingClipboard.Ignore(data))return;string text=data.GetData(DataFormats.UnicodeText,true) as string;if(text==null)return;if(Encoding.UTF8.GetByteCount(text)>ShareWire.MaxText){UI(()=>sharingStatus.Text="Texto maior que 1 MB não enviado.");return;}if(run==shareGeneration&&sharing==current&&text!=lastSentText&&current.SendText(text))lastSentText=text;}catch(ExternalException){}finally{Interlocked.Exchange(ref outboundReading,0);}});worker.IsBackground=true;worker.SetApartmentState(ApartmentState.STA);worker.Start();
+  var current=sharing;if(!clipboardReadRequested||current==null||!current.CanSendText)return;
+  if(Interlocked.CompareExchange(ref outboundReading,1,0)!=0){QueueClipboardRead();return;}
+  clipboardReadRequested=false;int run=shareGeneration;uint sequence=GetClipboardSequenceNumber();
+  var worker=new Thread(()=>{bool retry=false;try{
+   string text=null;bool read=ClipboardAccess.Try(()=>{var data=Clipboard.GetDataObject();if(data!=null&&!SharingClipboard.Ignore(data))text=data.GetData(DataFormats.UnicodeText,true) as string;},()=>!closing&&run==shareGeneration&&sharing==current&&current.CanSendText);
+   if(!read){retry=true;return;}if(sequence!=GetClipboardSequenceNumber()){retry=true;return;}if(text==null)return;
+   if(Encoding.UTF8.GetByteCount(text)>ShareWire.MaxText){UI(()=>sharingStatus.Text="Texto maior que 1 MB não enviado.");return;}
+   if(run==shareGeneration&&sharing==current&&current.CanSendText)current.SendText(text);
+  }catch(Exception e){UI(()=>sharingStatus.Text="Não foi possível ler o clipboard: "+e.Message);}finally{
+   Interlocked.Exchange(ref outboundReading,0);if(retry)UI(()=>{if(run==shareGeneration&&sharing==current&&current.CanSendText){clipboardReadRequested=true;QueueClipboardRead();}});
+  }});worker.IsBackground=true;worker.SetApartmentState(ApartmentState.STA);worker.Start();
  }
  void ApplyRemoteClipboard(SharingSession current,int run){
-  if(Interlocked.CompareExchange(ref remoteWriting,1,0)!=0)return;
-  var worker=new Thread(()=>{try{while(run==shareGeneration&&sharing==current&&current.CanSendText){string text=Interlocked.Exchange(ref remoteText,null);if(text==null)break;var data=SharingClipboard.Received(text);Clipboard.SetDataObject(data,true,5,80);}}catch(ExternalException){UI(()=>sharingStatus.Text="O texto chegou, mas o clipboard está ocupado. Copie novamente no outro PC.");}finally{Interlocked.Exchange(ref remoteWriting,0);if(remoteText!=null&&run==shareGeneration)ApplyRemoteClipboard(current,run);}});worker.IsBackground=true;worker.SetApartmentState(ApartmentState.STA);worker.Start();
+  if(closing||run!=shareGeneration||sharing!=current||!current.CanSendText||Interlocked.CompareExchange(ref remoteWriting,1,0)!=0)return;
+  var worker=new Thread(()=>{try{while(!closing&&run==shareGeneration&&sharing==current&&current.CanSendText){string text=Interlocked.Exchange(ref remoteText,null);if(text==null)break;
+   if(!ClipboardAccess.Try(()=>Clipboard.SetDataObject(SharingClipboard.Received(text),true,1,0),()=>!closing&&run==shareGeneration&&sharing==current&&current.CanSendText)){
+    if(!closing&&run==shareGeneration&&sharing==current&&current.CanSendText)Interlocked.CompareExchange(ref remoteText,text,null);UI(()=>sharingStatus.Text="Clipboard ocupado; o texto recebido será aplicado automaticamente quando liberar.");break;
+   }
+  }}catch(Exception e){UI(()=>sharingStatus.Text="Falha ao aplicar o texto recebido: "+e.Message);}finally{Interlocked.Exchange(ref remoteWriting,0);UI(()=>{if(!closing&&remoteText!=null&&run==shareGeneration&&sharing==current&&current.CanSendText)remoteClipboardTimer.Start();});}});worker.IsBackground=true;worker.SetApartmentState(ApartmentState.STA);worker.Start();
  }
 }
 }
