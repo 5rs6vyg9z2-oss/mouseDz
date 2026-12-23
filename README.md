@@ -4,11 +4,11 @@ Mouse e teclado entre dois computadores Windows na rede local. Atravesse a borda
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.3/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.4/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.3/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.3/mouseDz-0.2.3-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.4/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.4/mouseDz-0.2.4-windows-x64.zip)
 
-**0.2.3 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
+**0.2.4 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
 
 ## Conectar sem digitar IP ou códigos longos nos dois lados
 

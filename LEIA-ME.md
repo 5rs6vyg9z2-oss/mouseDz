@@ -1,4 +1,4 @@
-# mouseDz 0.2.3 — instruções rápidas
+# mouseDz 0.2.4 — instruções rápidas
 
 Requer dois PCs Windows 10/11 x64, .NET Framework 4.8 e a mesma rede local confiável. Use a versão mais recente nos dois lados.
 

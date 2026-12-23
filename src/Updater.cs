@@ -30,7 +30,7 @@ sealed class UpdatePackage {
     public string PlanPath, HelperPath, Version;
 }
 static class Updater {
-    public const string CurrentVersion="0.2.3";
+    public const string CurrentVersion="0.2.4";
     public const string Repository="5rs6vyg9z2-oss/mouseDz";
     const int MaxAsset=15*1024*1024;
     static int checking;

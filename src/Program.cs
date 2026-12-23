@@ -168,7 +168,7 @@ sealed class MainForm : Form {
     bool applyingUpdate;
     readonly Label updateStatus=new Label();
     public MainForm(bool startHidden=false) {
-        Text="mouseDz · teste 0.2.3";ClientSize=new Size(720,550);MinimumSize=new Size(736,589);
+        Text="mouseDz · teste 0.2.4";ClientSize=new Size(720,550);MinimumSize=new Size(736,589);
         StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);
         BackColor=Color.FromArgb(24,27,35);ForeColor=Color.WhiteSmoke;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
