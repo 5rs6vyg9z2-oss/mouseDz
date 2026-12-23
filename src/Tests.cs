@@ -31,6 +31,17 @@ static class Tests {
     }
     sealed class CountingStream:MemoryStream {public int Calls;public override void Write(byte[] b,int o,int c){Calls++;base.Write(b,o,c);}public override void WriteByte(byte b){Calls++;base.WriteByte(b);}}
     static void QueueAndReconnect(){
+        var defaults=new Preferences{LastInvite="saved peer",ReceiveMode=true,ShareText=false,ReceiveFiles=false};
+        int startupCalls=0,saves=0;Action<bool> enable=value=>{Check(value,"migration enables startup");startupCalls++;};
+        StartupEntry.ApplyAutomaticSetup(defaults,enable,()=>saves++);
+        Check(defaults.AutoReconnect&&defaults.AutomaticSetupApplied&&startupCalls==1&&saves==1,"automatic setup applied once");
+        Check(defaults.LastInvite=="saved peer"&&defaults.ReceiveMode&&!defaults.ShareText&&!defaults.ReceiveFiles,"setup preserves pairing role and sharing choices");
+        defaults.AutoReconnect=false;StartupEntry.ApplyAutomaticSetup(defaults,enable,()=>saves++);
+        Check(!defaults.AutoReconnect&&startupCalls==1&&saves==1,"later opt out preserved");
+        var failed=new Preferences();try {StartupEntry.ApplyAutomaticSetup(failed,value=>{throw new IOException("blocked");},()=>saves++);}catch(IOException){}
+        Check(!failed.AutomaticSetupApplied&&!failed.AutoReconnect,"startup failure leaves migration retryable");
+        try {StartupEntry.ApplyAutomaticSetup(failed,value=>{},()=>{throw new IOException("disk");});}catch(IOException){}
+        Check(!failed.AutomaticSetupApplied&&!failed.AutoReconnect,"save failure restores migration state");
         using(var legacy=new CountingStream())using(var current=new CountingStream()){var w=new BinaryWriter(legacy);w.Write((byte)1);w.Write(-20);w.Write(30);w.Write(0);new Packet(1,-20,30,0).Write(new BinaryWriter(current));Check(legacy.Calls==4 && current.Calls==1,"one transport write per message instead of four");Check(Convert.ToBase64String(legacy.ToArray())==Convert.ToBase64String(current.ToArray()),"wire format unchanged");}
         var queue=new PacketQueue(4);Packet p;queue.Add(new Packet(1,2,3,0));queue.Add(new Packet(1,4,-1,0));queue.Add(new Packet(4,65,1,0));queue.Add(new Packet(1,7,8,0));
         Check(queue.Take(out p,0)&&p.Type==1&&p.A==2&&p.B==3&&queue.Take(out p,0)&&p.Type==1&&p.A==4&&p.B==-1,"individual mouse displacements preserved");

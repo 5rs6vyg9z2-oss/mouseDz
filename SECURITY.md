@@ -1,6 +1,6 @@
 # Security
 
-mouseDz 0.3.1 is a testing preview, not an independently audited remote-control product.
+mouseDz 0.3.2 is a testing preview, not an independently audited remote-control product.
 
 Use a private trusted network. Share invitations through a trusted channel. The invitation pins the receiver certificate; the receiver explicitly approves the controller certificate on first access. Remembered controllers may reconnect while receiving is active. Forget authorized computers revokes trust.
 
@@ -15,3 +15,5 @@ Private identity uses Windows DPAPI for the current user. Never publish identity
 Startup updates query published numeric releases of 5rs6vyg9z2-oss/mouseDz, including previews. Downloads require HTTPS, an expected repository asset URL and the GitHub SHA-256 digest. Local plans are protected by DPAPI; updates retain user data and an executable backup. A compromised repository/account is outside the integrity check's protection. Binaries are not Authenticode signed.
 
 Use GitHub private vulnerability reporting in Security when available. Do not put sensitive data or vulnerability details in a public issue.
+
+Version 0.3.2 performs a one-time per-user startup/reconnect migration on first UI launch. Later opt-outs are preserved. Pairing and sharing permissions are unchanged. Registry/save failures are reported and remain retryable.

@@ -4,11 +4,11 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.1/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.2/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.1/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.1/mouseDz-0.3.1-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.2/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.2/mouseDz-0.3.2-windows-x64.zip)
 
-**0.3.1 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
+**0.3.2 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
 
 ## Conectar
 
@@ -37,6 +37,8 @@ Até **1 GB por arquivo**, um envio por vez em cada PC. O arquivo é transmitido
 Arquivos são enviados pelo botão, não pelo Ctrl+C do Explorador. Pastas devem ser compactadas primeiro. O fluxo de arquivos tem limitação de ritmo para reduzir concorrência com o controle; a rede ainda influencia a latência.
 
 ## Iniciar e reconectar com Windows
+
+Na primeira execução da 0.3.2, inclusive após atualização, a inicialização com o Windows e a reconexão são ativadas para a conta atual. O pareamento, o papel de cada PC e as permissões de compartilhamento são preservados. Você pode desativar essas opções depois; sua escolha será mantida nas próximas execuções e atualizações. Se o Windows impedir a configuração, o programa mostra o erro e tenta novamente na próxima abertura.
 
 Após o primeiro pareamento, marque **Preferências → Iniciar com o Windows** nos dois PCs. Isso também ativa a reconexão automática. A retomada acontece após entrar na conta e a rede estar disponível. **Desconectar** suspende as tentativas na sessão atual. **Esquecer computadores autorizados** remove o pareamento.
 

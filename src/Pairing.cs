@@ -70,6 +70,7 @@ public class Preferences {
     public string LastInvite="";
     public bool ReceiveMode;
     public bool AutoReconnect;
+    public bool AutomaticSetupApplied;
     public bool ShareText,ReceiveFiles;
     public int Edge;
     public List<string> TrustedFingerprints=new List<string>();

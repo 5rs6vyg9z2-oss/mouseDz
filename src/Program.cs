@@ -24,6 +24,10 @@ static class Program {
             if (!owner) { if(Array.IndexOf(args,"--startup")<0)MessageBox.Show("O mouseDz já está aberto."); return; }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            try {
+                var preferences=Preferences.Load();
+                StartupEntry.ApplyAutomaticSetup(preferences,StartupEntry.Set,preferences.Save);
+            } catch(Exception e) {MessageBox.Show("Não foi possível ativar a inicialização e reconexão automáticas: "+e.Message,"mouseDz");}
             try { Application.Run(new MainForm(Array.IndexOf(args,"--startup")>=0)); }
             catch (Exception e) { MessageBox.Show(e.Message, "mouseDz"); }
         }
