@@ -4,11 +4,11 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.2/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.3/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.2/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.2/mouseDz-0.3.2-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.3/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.3/mouseDz-0.3.3-windows-x64.zip)
 
-**0.3.2 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
+**0.3.3 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
 
 ## Conectar
 
@@ -52,7 +52,7 @@ O programa guarda até oito IPs que passaram pela autenticação e tenta também
 - TLS 1.2 e certificados dos computadores pareados em ambos os canais. O compartilhamento só é iniciado após autenticação do canal de controle.
 - Identidade privada protegida por DPAPI do usuário do Windows.
 
-As releases numéricas deste repositório, incluindo prévias, são verificadas ao abrir ou em **Preferências → Buscar atualizações**. Download HTTPS e SHA-256 do GitHub são exigidos. Instalação aguarda o controle e transferências ficarem livres, preserva dados e guarda a versão anterior para recuperação. O executável deve estar numa pasta gravável pelo usuário.
+As releases numéricas deste repositório, incluindo prévias, são verificadas ao abrir e automaticamente a cada 15 minutos enquanto o programa estiver aberto, inclusive minimizado na bandeja. O botão **Preferências → Buscar atualizações** continua disponível. Sem internet, uma nova tentativa acontece no próximo intervalo. O download e a instalação são automáticos; o aplicativo reinicia sozinho para aplicar a versão. Download HTTPS e SHA-256 do GitHub são exigidos. Instalação aguarda o controle e transferências ficarem livres, preserva dados e guarda a versão anterior para recuperação. O executável deve estar numa pasta gravável pelo usuário.
 
 ## Testes e desenvolvimento
 

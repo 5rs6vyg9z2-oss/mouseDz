@@ -163,6 +163,7 @@ sealed partial class MainForm : Form {
     readonly NotifyIcon tray=new NotifyIcon();
     readonly InputBridge bridge;
     readonly System.Windows.Forms.Timer retry=new System.Windows.Forms.Timer();
+    readonly UpdatePolling updatePolling;
     TcpListener listener;
     PeerDiscovery discovery;
     volatile TcpClient pendingSocket;
@@ -181,6 +182,7 @@ sealed partial class MainForm : Form {
     readonly Label updateStatus=new Label();
     public MainForm(bool startHidden=false) {
         cert=Identity.Load();preferences=Preferences.Load();BuildInterface();
+        updatePolling=new UpdatePolling(CheckUpdates);
         bridge=new InputBridge(p=>{var current=session;if(current!=null)current.Send(p);},SetStatus);
         side.SelectedIndexChanged+=(s,e)=>{bridge.Edge=side.SelectedIndex;preferences.Edge=side.SelectedIndex;SavePreferences();};
         listen.Click+=(s,e)=>StartListening();connect.Click+=(s,e)=>StartConnecting(false);stop.Click+=(s,e)=>Stop();
@@ -198,12 +200,12 @@ sealed partial class MainForm : Form {
         tray.DoubleClick+=(s,e)=>{Show();WindowState=FormWindowState.Normal;};
         Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized)Hide();};
         retry.Interval=10000;retry.Tick+=(s,e)=>{ApplyPendingUpdate();if(receiveWanted && automatic.Checked && session==null && listener==null)StartListening(true);else if(wantReconnect && !connecting && automatic.Checked && session==null && pendingSocket==null && listener==null)StartConnecting(true);};retry.Start();
-        Shown+=(s,e)=>{Updater.MarkReady();CheckUpdates();if(preferences.AutoReconnect){if(preferences.ReceiveMode)StartListening();else if(!string.IsNullOrEmpty(preferences.LastInvite))StartConnecting(false);}if(startHidden && ((preferences.ReceiveMode && preferences.TrustedFingerprints.Count>0)||!string.IsNullOrEmpty(preferences.LastInvite)))Hide();};
+        Shown+=(s,e)=>{Updater.MarkReady();updatePolling.Start();if(preferences.AutoReconnect){if(preferences.ReceiveMode)StartListening();else if(!string.IsNullOrEmpty(preferences.LastInvite))StartConnecting(false);}if(startHidden && ((preferences.ReceiveMode && preferences.TrustedFingerprints.Count>0)||!string.IsNullOrEmpty(preferences.LastInvite)))Hide();};
         FormClosing+=(s,e)=>Cleanup();
     }
-    void Cleanup(){if(closing)return;closing=true;retry.Dispose();shareRetryTimer.Dispose();shareClipboardTimer.Dispose();validationTimer.Dispose();clipboardTimer.Dispose();tooltips.Dispose();if(bridge!=null){Stop();bridge.Dispose();}tray.Dispose();if(cert!=null)cert.Dispose();}
+    void Cleanup(){if(closing)return;closing=true;if(updatePolling!=null)updatePolling.Dispose();retry.Dispose();shareRetryTimer.Dispose();shareClipboardTimer.Dispose();validationTimer.Dispose();clipboardTimer.Dispose();tooltips.Dispose();if(bridge!=null){Stop();bridge.Dispose();}tray.Dispose();if(cert!=null)cert.Dispose();}
     protected override void Dispose(bool disposing){if(disposing)Cleanup();base.Dispose(disposing);}
-    void CheckUpdates(){if(pendingUpdate!=null){ApplyPendingUpdate();return;}Updater.Check(text=>UI(()=>updateStatus.Text=text),package=>UI(()=>{pendingUpdate=package;updateStatus.Text="Versão "+package.Version+" pronta. Aguardando o controle ficar livre para instalar.";ApplyPendingUpdate();}));}
+    void CheckUpdates(){if(closing||applyingUpdate)return;if(pendingUpdate!=null){ApplyPendingUpdate();return;}Updater.Check(text=>UI(()=>updateStatus.Text=text),package=>UI(()=>{pendingUpdate=package;updateStatus.Text="Versão "+package.Version+" pronta. Aguardando o controle ficar livre para instalar.";ApplyPendingUpdate();}));}
     void ApplyPendingUpdate(){if(pendingUpdate==null||applyingUpdate||bridge.IsControlling||(sharing!=null&&sharing.Busy))return;try{Updater.Install(pendingUpdate);applyingUpdate=true;Close();}catch(Exception e){pendingUpdate=null;updateStatus.Text="Não foi possível instalar: "+e.Message;}}
     void UI(Action action){if(closing||IsDisposed)return;try{BeginInvoke(action);}catch(InvalidOperationException){}}
     void SetStatus(string text){UI(()=>{status.Text=text;tooltips.SetToolTip(status,text);});}

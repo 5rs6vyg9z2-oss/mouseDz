@@ -1,4 +1,4 @@
-# mouseDz 0.3.2 — instruções rápidas
+# mouseDz 0.3.3 — instruções rápidas
 
 ## Parear os PCs
 No receptor: Receber controle → Gerar convite e receber → Copiar convite ou Salvar arquivo.
@@ -24,6 +24,6 @@ Em Preferências, Iniciar com o Windows e Reconectar automaticamente retomam o p
 Os dois PCs precisam estar ligados, na mesma rede e com o mouseDz aberto. O receptor precisa estar recebendo conexões. Compartilhamento requer a versão 0.3.0 nos dois e as permissões correspondentes ativadas. TCP 48765 controla o mouse; TCP 48766 leva texto/arquivos; UDP 48767 permite descoberta local no receptor. Permita o aplicativo somente na rede privada confiável, quando o Windows solicitar. Regras manuais por porta devem incluir as três portas. Não encaminhe as portas no roteador.
 
 ## Atualizações e dados
-O aplicativo consulta releases ao abrir. Também existe Preferências → Buscar atualizações. A instalação aguarda controle e transferências ficarem livres, verifica o download e preserva pareamento e configurações. A 0.1.0 precisa de uma atualização manual uma vez.
+O aplicativo consulta releases ao abrir e a cada 15 minutos enquanto estiver aberto, inclusive na bandeja. Baixa e instala automaticamente e reinicia sozinho quando o controle e as transferências estiverem livres. Sem internet, tenta no próximo intervalo. Também existe Preferências → Buscar atualizações. A instalação aguarda controle e transferências ficarem livres, verifica o download e preserva pareamento e configurações. A 0.1.0 precisa de uma atualização manual uma vez.
 
 Identidade privada em %LOCALAPPDATA%\mouseDz\identity.dpapi, protegida pelo DPAPI. Não compartilhe nem copie entre PCs. Sem controle de UAC/tela de bloqueio, assinatura digital ou auditoria independente. Testes em loopback não medem a latência real entre seus computadores.

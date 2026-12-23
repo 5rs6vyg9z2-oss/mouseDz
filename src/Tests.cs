@@ -31,6 +31,17 @@ static class Tests {
     }
     sealed class CountingStream:MemoryStream {public int Calls;public override void Write(byte[] b,int o,int c){Calls++;base.Write(b,o,c);}public override void WriteByte(byte b){Calls++;base.WriteByte(b);}}
     static void QueueAndReconnect(){
+        int polls=0;
+        using(var polling=new UpdatePolling(()=>polls++,20)) {
+            Check(polls==0,"polling waits for application startup");polling.Start();polling.Start();
+            Check(polls==1,"startup checks immediately without duplicate timer");
+            var deadline=DateTime.UtcNow.AddSeconds(2);
+            while(polls<3&&DateTime.UtcNow<deadline){System.Windows.Forms.Application.DoEvents();Thread.Sleep(5);}
+            Check(polls>=3,"updates checked repeatedly without user interaction");
+            polling.Dispose();int stoppedPolls=polls;polling.Start();deadline=DateTime.UtcNow.AddMilliseconds(100);
+            while(DateTime.UtcNow<deadline){System.Windows.Forms.Application.DoEvents();Thread.Sleep(5);}
+            Check(polls==stoppedPolls,"disposed polling stops checks");
+        }
         var defaults=new Preferences{LastInvite="saved peer",ReceiveMode=true,ShareText=false,ReceiveFiles=false};
         int startupCalls=0,saves=0;Action<bool> enable=value=>{Check(value,"migration enables startup");startupCalls++;};
         StartupEntry.ApplyAutomaticSetup(defaults,enable,()=>saves++);
