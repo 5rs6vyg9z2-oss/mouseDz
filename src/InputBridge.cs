@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -19,7 +20,7 @@ sealed class InputBridge : IDisposable {
     bool sending,receiving,controlHeld,altHeld;
     int receiveEdge;
     Point anchor,returnPoint;
-    DateTime entered;
+    long entered;
     public InputBridge(Action<Packet> send,Action<string> status) {
         this.send=send;this.status=status;
         mouseProc=Mouse;keyProc=Keyboard;
@@ -92,9 +93,9 @@ sealed class InputBridge : IDisposable {
             if(p.Type==6){Restore();return;}
             if(!server)throw new InvalidOperationException("O receptor não pode enviar comandos de controle.");
             if(p.Type==5) {
-                Restore();receiving=true;receiveEdge=p.A;entered=DateTime.UtcNow;
+                Restore();receiving=true;receiveEdge=p.A;entered=Stopwatch.GetTimestamp();
                 Rectangle all=SystemInformation.VirtualScreen;
-                int x=p.A==0 ? all.Left+32 : all.Right-33;
+                int x=p.A==0 ? all.Left+12 : all.Right-13;
                 int y=all.Top+(int)((long)p.B*(all.Height-1)/10000);
                 // Land on a physical monitor even with gaps in a multi-monitor layout.
                 Rectangle screen=Screen.FromPoint(new Point(x,y)).Bounds;
@@ -105,14 +106,16 @@ sealed class InputBridge : IDisposable {
             switch(p.Type) {
                 case 1:
                     Native.Point current;Native.GetCursorPos(out current);Rectangle area=SystemInformation.VirtualScreen;
-                    if((DateTime.UtcNow-entered).TotalMilliseconds>700 &&
-                        ((receiveEdge==0 && current.x<=area.Left+1 && p.A<0) || (receiveEdge==1 && current.x>=area.Right-2 && p.A>0))) {ReturnLocal();return;}
+                    if(ShouldReturn(receiveEdge,area,current.x,p.A,(Stopwatch.GetTimestamp()-entered)*1000/Stopwatch.Frequency)) {ReturnLocal();return;}
                     Native.Move(p.A,p.B);break;
                 case 2:if(p.B==1)buttons.Add(p.A);else buttons.Remove(p.A);Native.Button(p.A,p.B==1);break;
                 case 3:Native.Wheel(p.A,p.B==1);break;
                 case 4:if(p.B==1)keys[p.A]=p.C==1;else keys.Remove(p.A);Native.Key(p.A,p.B==1,p.C==1);break;
             }
         }
+    }
+    internal static bool ShouldReturn(int edge,Rectangle area,int x,int dx,long elapsedMs) {
+        return elapsedMs>=120&&((edge==0&&x<=area.Left+1&&dx<0)||(edge==1&&x>=area.Right-2&&dx>0));
     }
     public void ReturnLocal() {lock(gate){send(new Packet(6,0,0,0));Restore();}}
     void Restore() {

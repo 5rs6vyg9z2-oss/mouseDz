@@ -4,11 +4,11 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.3/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.4/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.3/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.3/mouseDz-0.3.3-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.4/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.4/mouseDz-0.3.4-windows-x64.zip)
 
-**0.3.3 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
+**0.3.4 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
 
 ## Conectar
 
@@ -18,6 +18,10 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 4. Confirme o primeiro acesso no receptor. Depois, atravesse a borda escolhida para controlar o outro PC.
 
 O pareamento e a identidade são preservados nas atualizações. Um campo editável, validação junto ao texto e Ctrl+V em qualquer aba facilitam a entrada do convite. A autorização inicial continua obrigatória.
+
+## Movimento e passagem entre PCs
+
+A 0.3.4 reduz a proteção inicial de retorno pela borda de 700 para 120 ms e posiciona o cursor mais perto da entrada. A fila circular usa memória fixa, sem criar um objeto por movimento; a leitura de entrada reutiliza um buffer. Cada deslocamento continua separado e na ordem, sem suavização artificial nem espera para formar lotes. Para sentir todas as melhorias, atualize ambos os PCs. A latência real depende da rede; Ethernet ou Wi-Fi com sinal estável ajudam.
 
 ## Copiar e colar texto
 

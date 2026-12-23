@@ -29,8 +29,18 @@ static class Tests {
             }
         }
     }
+    sealed class FragmentedStream:MemoryStream {public override int Read(byte[] b,int o,int c){return base.Read(b,o,Math.Min(3,c));}}
     sealed class CountingStream:MemoryStream {public int Calls;public override void Write(byte[] b,int o,int c){Calls++;base.Write(b,o,c);}public override void WriteByte(byte b){Calls++;base.WriteByte(b);}}
     static void QueueAndReconnect(){
+        var area=new System.Drawing.Rectangle(-1920,-200,3840,1280);
+        Check(!InputBridge.ShouldReturn(0,area,-1920,-1,119)&&InputBridge.ShouldReturn(0,area,-1920,-1,120),"short entry guard prevents immediate bounce then releases border");
+        Check(!InputBridge.ShouldReturn(0,area,-1920,1,500)&&!InputBridge.ShouldReturn(0,area,0,-1,500),"return requires outward movement at chosen border");
+        Check(InputBridge.ShouldReturn(1,area,1919,1,120)&&!InputBridge.ShouldReturn(1,area,1919,-1,120),"right return and negative monitor coordinates");
+        var ring=new PacketQueue(7);Packet next;bool ordered=true;
+        for(int round=0;round<2000;round++){for(int i=0;i<7;i++)ordered&=ring.Add(new Packet(1,round*7+i,-i,0));for(int i=0;i<7;i++)ordered&=ring.Take(out next,0)&&next.A==round*7+i&&next.B==-i;}
+        Check(ordered,"14000 movements preserve order across circular queue wraps");ring.Close();
+        using(var stream=new FragmentedStream()){new Packet(1,-32767,32767,0).Write(new BinaryWriter(stream));new Packet(4,254,0,1).Write(new BinaryWriter(stream));stream.Position=0;var reader=new BinaryReader(stream);var first=Packet.Read(reader);var second=Packet.Read(reader);Check(first.A==-32767&&first.B==32767&&second.Type==4&&second.C==1,"fragmented consecutive frames retain signed values and boundaries");}
+        using(var stream=new MemoryStream(new byte[12])){bool rejected=false;try{Packet.Read(new BinaryReader(stream));}catch(EndOfStreamException){rejected=true;}Check(rejected,"truncated control frame rejected");}
         int polls=0;
         using(var polling=new UpdatePolling(()=>polls++,20)) {
             Check(polls==0,"polling waits for application startup");polling.Start();polling.Start();

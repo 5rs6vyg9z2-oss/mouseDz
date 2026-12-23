@@ -1,26 +1,27 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 namespace MouseDz {
-// Preserve every input event. The writer batches ready packets without a delay.
+// Fixed storage avoids per-event allocations while preserving every input in order.
 sealed class PacketQueue {
-    readonly LinkedList<Packet> packets=new LinkedList<Packet>();
+    readonly Packet[] packets;
     readonly object gate=new object();
-    readonly int capacity;
+    int head,count;
     bool closed;
-    public PacketQueue(int capacity=256){this.capacity=capacity;}
+    public PacketQueue(int capacity=256){if(capacity<1)throw new ArgumentOutOfRangeException("capacity");packets=new Packet[capacity];}
     public bool Add(Packet p){lock(gate){
         if(closed)return false;
-        // Returning control releases remote keys/buttons, so stale input is discarded.
-        if(p.Type==6)packets.Clear();
-        if(packets.Count>=capacity)return false;
-        packets.AddLast(p);Monitor.Pulse(gate);return true;
+        // Return releases remote keys/buttons and replaces stale queued input.
+        if(p.Type==6){head=0;count=0;}
+        if(count==packets.Length)return false;
+        packets[(head+count)%packets.Length]=p;
+        if(count++==0)Monitor.Pulse(gate);
+        return true;
     }}
     public bool Take(out Packet p,int timeout){lock(gate){
-        if(packets.Count==0 && !closed && timeout>0)Monitor.Wait(gate,timeout);
-        if(packets.Count==0){p=default(Packet);return false;}
-        p=packets.First.Value;packets.RemoveFirst();return true;
+        if(count==0&&!closed&&timeout>0)Monitor.Wait(gate,timeout);
+        if(count==0){p=default(Packet);return false;}
+        p=packets[head];head=(head+1)%packets.Length;count--;return true;
     }}
-    public void Close(){lock(gate){closed=true;packets.Clear();Monitor.PulseAll(gate);}}
+    public void Close(){lock(gate){closed=true;head=count=0;Monitor.PulseAll(gate);}}
 }
 }

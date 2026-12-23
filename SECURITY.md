@@ -1,6 +1,6 @@
 # Security
 
-mouseDz 0.3.3 is a testing preview, not an independently audited remote-control product.
+mouseDz 0.3.4 is a testing preview, not an independently audited remote-control product.
 
 Use a private trusted network. Share invitations through a trusted channel. The invitation pins the receiver certificate; the receiver explicitly approves the controller certificate on first access. Remembered controllers may reconnect while receiving is active. Forget authorized computers revokes trust.
 

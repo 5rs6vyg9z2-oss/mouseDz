@@ -69,7 +69,14 @@ struct Packet {
     public void Encode(byte[] buffer,int offset){buffer[offset]=Type;WriteInt(buffer,offset+1,A);WriteInt(buffer,offset+5,B);WriteInt(buffer,offset+9,C);}
     static void WriteInt(byte[] buffer,int offset,int value){for(int i=0;i<4;i++)buffer[offset+i]=(byte)(value>>(8*i));}
     public void Write(BinaryWriter w) {var bytes=new byte[13];Encode(bytes,0);w.Write(bytes);w.Flush();}
-    public static Packet Read(BinaryReader r) { return new Packet(r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32()); }
+    [ThreadStatic] static byte[] readBuffer;
+    public static Packet Read(BinaryReader r) {
+        if(readBuffer==null)readBuffer=new byte[13];
+        int offset=0;
+        while(offset<13){int n=r.Read(readBuffer,offset,13-offset);if(n==0)throw new EndOfStreamException();offset+=n;}
+        return new Packet(readBuffer[0],ReadInt(readBuffer,1),ReadInt(readBuffer,5),ReadInt(readBuffer,9));
+    }
+    static int ReadInt(byte[] b,int offset){return b[offset]|b[offset+1]<<8|b[offset+2]<<16|b[offset+3]<<24;}
     public bool Valid() {
         switch(Type) {
             case 0: case 6: return A==0 && B==0 && C==0;
