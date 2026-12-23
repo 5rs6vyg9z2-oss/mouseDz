@@ -67,6 +67,11 @@ static class Tests {
             Check(Invite.TryParse("Convite: <"+invite.Encode()+">",out decoded) && decoded.Fingerprint==invite.Fingerprint,"invitation in message");
             Check(Invite.TryParse("\uFEFF"+invite.Encode().Insert(20,"\u200B"),out decoded),"invisible formatting ignored");
             Check(!Invite.TryParse(new string('A',8193)+invite.Encode(),out decoded),"large clipboard text rejected");
+            string wrapped=invite.Encode().Insert(30,"\r\n\u00A0");Check(Invite.TryParse(wrapped,out decoded)&&decoded.Fingerprint==invite.Fingerprint,"wrapped invitation with nonbreaking spaces");
+            Check(Invite.TryParse(Uri.EscapeDataString(invite.Encode()),out decoded),"URL-escaped invitation");
+            var clip=new System.Windows.Forms.DataObject();clip.SetData(System.Windows.Forms.DataFormats.UnicodeText,"texto que não é convite");Check(InvitationClipboard.Read(clip)=="texto que não é convite","clipboard preserves unrecognized text");
+            var html=new System.Windows.Forms.DataObject();html.SetData(System.Windows.Forms.DataFormats.Html,"<a href=\""+invite.Encode()+"\">Convite</a>");Check(Invite.TryParse(InvitationClipboard.Read(html),out decoded),"HTML clipboard invitation");
+            string invitationFile=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".mouseDz");try{File.WriteAllText(invitationFile,invite.Encode());var fileClip=new System.Windows.Forms.DataObject();fileClip.SetData(System.Windows.Forms.DataFormats.FileDrop,new[]{invitationFile});Check(InvitationClipboard.Read(fileClip)==invite.Encode(),"invitation file copied from Explorer");}finally{if(File.Exists(invitationFile))File.Delete(invitationFile);}
             Check(!Invite.TryParse("mouseDz://invalid",out decoded),"malformed invitation");
             Check(!Invite.TryParse(new string('A',4097),out decoded),"oversized invitation");
             invite.Addresses=new[]{"not-an-ip"};Check(!Invite.TryParse(invite.Encode(),out decoded),"invalid address");
@@ -97,6 +102,13 @@ static class Tests {
                 var incoming=new Invite{Name="NOTEBOOK-TEST",Addresses=new[]{"192.168.1.20"},Fingerprint=new string('A',64)};
                 typeof(MainForm).GetMethod("ApplyInvitation",flags).Invoke(form,new object[]{"Convite: <"+incoming.Encode()+">"});
                 Check(box.Text==incoming.Encode() && box.Enabled,"pasted invitation loads controller field");
+                var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();typeof(MainForm).GetField("listener",flags).SetValue(form,listener);
+                typeof(MainForm).GetMethod("ApplyInvitation",flags).Invoke(form,new object[]{"convite incompleto"});
+                Check(box.Text=="convite incompleto","invalid pasted text remains visible");
+                Check(object.ReferenceEquals(typeof(MainForm).GetField("listener",flags).GetValue(form),listener)&&listener.Server.IsBound,"editing invitation does not disconnect receiving session");
+                Check(!((System.Windows.Forms.Button)typeof(MainForm).GetField("connect",flags).GetValue(form)).Enabled,"invalid invite cannot connect");
+                typeof(MainForm).GetMethod("ApplyInvitation",flags).Invoke(form,new object[]{incoming.Encode()});
+                Check(((System.Windows.Forms.Button)typeof(MainForm).GetField("connect",flags).GetValue(form)).Enabled,"valid pasted invitation enables connect");
             }
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial and update policy.\r\n");
         } catch(Exception e) {File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),e.ToString());Environment.ExitCode=1;}

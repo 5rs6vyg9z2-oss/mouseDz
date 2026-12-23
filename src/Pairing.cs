@@ -17,22 +17,33 @@ sealed class Invite {
     public string Encode() {
         return Prefix+Convert.ToBase64String(Encoding.UTF8.GetBytes(Name+"\n"+string.Join(",",Addresses)+"\n"+Fingerprint));
     }
-    public static string Extract(string text) {
-        text=(text??"").Trim();if(text.Length>8192)return "";
-        text=text.Replace("\u200B","").Replace("\uFEFF","");
-        var match=Regex.Match(text,@"mouseDz://[A-Za-z0-9+/=]+",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
-        return match.Success?match.Value:text;
-    }
+    public static string Extract(string text) {Invite value;return TryParse(text,out value)?value.Encode():(text??"").Trim();}
     public static bool TryParse(string text,out Invite invite) {
-        invite=null;text=Extract(text);
-        if(text.Length>4096 || !text.StartsWith(Prefix,StringComparison.OrdinalIgnoreCase))return false;
-        try {
-            string[] fields=Encoding.UTF8.GetString(Convert.FromBase64String(text.Substring(Prefix.Length))).Split('\n');
-            if(fields.Length!=3 || fields[0].Length<1 || fields[0].Length>64 || !Identity.Valid(fields[2]))return false;
-            string[] addresses=fields[1].Split(',');if(addresses.Length<1 || addresses.Length>16)return false;
-            foreach(string host in addresses) { IPAddress ip;if(!IPAddress.TryParse(host,out ip) || ip.AddressFamily!=AddressFamily.InterNetwork || IPAddress.Any.Equals(ip) || IPAddress.Broadcast.Equals(ip))return false; }
-            invite=new Invite{Name=fields[0],Addresses=addresses,Fingerprint=fields[2]};return true;
-        } catch(FormatException){return false;}
+        invite=null;text=(text??"").Trim();if(text.Length>8192)return false;
+        var clean=new StringBuilder(text.Length);
+        foreach(char c in text)if(System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c)!=System.Globalization.UnicodeCategory.Format)clean.Append(char.IsWhiteSpace(c)?' ':c);
+        string value;try{value=Uri.UnescapeDataString(clean.ToString());}catch(UriFormatException){return false;}
+        foreach(Match match in Regex.Matches(value,@"mouseDz\s*:\s*/\s*/(?<payload>[A-Za-z0-9+/_=-]+(?:[ \t\r\n]+[A-Za-z0-9+/_=-]+)*)",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant)){
+            string[] tokens=Regex.Split(match.Groups["payload"].Value,@"\s+");var candidate=new StringBuilder();
+            for(int i=0;i<tokens.Length && i<64;i++){candidate.Append(tokens[i]);if(candidate.Length>4096)break;if(Decode(candidate.ToString(),out invite))return true;}
+        }
+        return false;
+    }
+    static bool Decode(string payload,out Invite invite){
+        invite=null;
+        try{
+            payload=payload.Replace('-','+').Replace('_','/');
+            if(payload.Length%4==1)return false;
+            payload=payload.PadRight((payload.Length+3)/4*4,'=');
+            string[] fields=new UTF8Encoding(false,true).GetString(Convert.FromBase64String(payload)).Split('\n');
+            if(fields.Length!=3)return false;
+            string name=fields[0].Trim(),fingerprint=fields[2].Trim().ToUpperInvariant();
+            if(name.Length<1||name.Length>64||!Identity.Valid(fingerprint))return false;
+            foreach(char c in name)if(char.IsControl(c))return false;
+            string[] addresses=fields[1].Trim().Split(',');if(addresses.Length<1||addresses.Length>16)return false;
+            for(int i=0;i<addresses.Length;i++){IPAddress ip;if(!IPAddress.TryParse(addresses[i].Trim(),out ip)||ip.AddressFamily!=AddressFamily.InterNetwork||IPAddress.Any.Equals(ip)||IPAddress.Broadcast.Equals(ip))return false;addresses[i]=ip.ToString();}
+            invite=new Invite{Name=name,Addresses=addresses,Fingerprint=fingerprint};return true;
+        }catch(FormatException){return false;}catch(DecoderFallbackException){return false;}
     }
     public string[] ConnectionTargets() {
         var targets=new List<string>();

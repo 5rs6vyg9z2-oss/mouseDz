@@ -1,51 +1,37 @@
-# mouseDz 0.2.4 — instruções rápidas
+# mouseDz 0.2.5 — instruções
 
-Requer dois PCs Windows 10/11 x64, .NET Framework 4.8 e a mesma rede local confiável. Use a versão mais recente nos dois lados.
+## Conectar os dois PCs
 
-## Parear
-1. No PC receptor: Receber neste PC → Copiar convite.
-2. Envie o convite ao computador principal por um canal de confiança.
-3. No principal: Colar convite → escolher o lado → Conectar.
-4. No receptor: confirme a solicitação somente se acabou de iniciar a conexão no outro PC.
-5. Atravesse a borda escolhida para controlar o receptor.
+No receptor: Receber controle → Gerar convite e receber → Copiar convite ou Salvar arquivo.
+No principal: Controlar outro PC → Colar convite (Ctrl+V) ou Abrir arquivo → escolher o lado → Conectar.
+Confirme o primeiro acesso no receptor. Requer Windows 10/11 x64, .NET Framework 4.8 e uma rede local confiável.
 
-Não é mais necessário digitar IP ou trocar dois códigos. O convite inclui a identidade do receptor e os endereços disponíveis. Se a rede/IP mudar, gere e envie um novo convite.
+## Colagem
 
-Lembrar e reconectar automaticamente é opcional. Ative nos dois PCs para retomar o modo anterior ao abrir o aplicativo. Autorizações já concedidas ficam lembradas; Esquecer computadores autorizados remove o pareamento. Desconectar interrompe as tentativas na sessão atual.
+Só existe um campo editável de convite, na aba Controlar outro PC. Ctrl+V abre essa aba mesmo se outra estiver selecionada. O texto sempre aparece e a validação fica abaixo: verde indica reconhecimento; erro ou convite do próprio PC apresenta orientação. A conexão ativa não é encerrada ao editar o campo.
 
-## Iniciar com Windows e conectar sozinho
-Faça o primeiro pareamento e marque Iniciar com o Windows nos dois computadores. A opção também ativa a reconexão automática. Ao entrar na conta do Windows, o aplicativo retoma o papel salvo e tenta novamente se a rede ainda não estiver pronta. Com pareamento salvo, abre na área de notificação.
+Pode colar texto de uma mensagem, HTML, convite com quebras de linha e formatação invisível, ou um arquivo .mouseDz copiado do Explorador. O botão, Ctrl+V, Shift+Insert e o menu de contexto usam o mesmo fluxo. A leitura acontece em segundo plano e tenta novamente se a área de transferência estiver ocupada.
 
-O nome do computador é tentado além dos IPs do convite; a resolução depende da rede. Se nenhum endereço funcionar após uma mudança de rede, gere novo convite. Sem um pareamento inicial, não existe computador autorizado para conectar automaticamente. Não mova/apague o executável após ativar a inicialização; reative a opção se trocar de pasta.
+Se não houver texto/arquivo no clipboard deste PC, envie o convite do outro por mensagem ou compartilhe o arquivo. O mouseDz ainda não sincroniza a área de transferência entre computadores. Um código antigo de 64 caracteres sozinho não substitui o convite completo, que começa com mouseDz://.
 
-## Colar ou abrir o convite
-Use o campo COLE ABAIXO O CONVITE DO OUTRO COMPUTADOR. Ele aceita Colar convite, Ctrl+V e Shift+Insert e permanece disponível no modo receber. Ao carregar um convite válido do outro PC, o mouseDz sai da espera local para permitir conectar.
+## Iniciar e reconectar com Windows
 
-Copiar em um PC não faz o texto aparecer na área de transferência do outro. Envie por mensagem, ou salve um arquivo .mouseDz com Salvar convite em arquivo e leve-o ao outro PC para usar Abrir convite. O programa mostra orientações quando o clipboard está vazio, ocupado, contém texto inválido ou traz o convite do próprio PC.
+Depois do primeiro pareamento, abra Preferências e ative Iniciar com o Windows e Reconectar automaticamente nos dois PCs. A retomada acontece após entrar na conta e a rede estar disponível. Não mova ou apague o executável após ativar a inicialização; reative no novo local se mudar de pasta.
+
+O nome do computador e os IPs salvos são tentados. Se ambos deixarem de ser alcançáveis, gere novo convite. Desconectar suspende as tentativas nesta sessão. Esquecer computadores autorizados remove os pareamentos e desativa a reconexão.
 
 ## Voltar ao controle local
-Ctrl+Alt+F12, atravessar a borda de entrada no receptor ou usar um dispositivo físico no receptor devolvem o controle. Fechar/desconectar tenta liberar as teclas/botões remotos.
 
-## Se não conectar
-- Deixe Receber neste PC ativo no receptor antes de conectar no principal.
-- Ambos devem estar na mesma rede; redes de convidados podem isolar os computadores.
-- Quando o Windows solicitar acesso, permita na rede privada confiável. O mouseDz não altera o firewall automaticamente.
-- Porta usada: TCP 48765. Não a encaminhe no roteador.
-- Verifique a confirmação de primeiro acesso no receptor.
-- Se mudou de rede, copie um convite novo.
-- Observe a mensagem de erro na janela; recusa de identidade não provoca conexão sem criptografia.
+Use Ctrl+Alt+F12, atravesse a borda de retorno ou use um dispositivo físico no receptor. Ao fechar ou desconectar, o aplicativo tenta liberar teclas/botões remotos. Minimizar mantém o programa na área de notificação; Sair encerra.
 
-## Retomar após desligar e religar
-Ative Iniciar com o Windows e reconexão automática nos dois PCs após o primeiro pareamento. Ao entrar na conta do Windows e a rede voltar, o computador principal tenta se reconectar a cada dez segundos. O receptor precisa estar ligado, com sua conta aberta e o mouseDz recebendo conexões. Se nome e IPs não forem mais alcançáveis após mudar de rede, gere um convite novo. Desconectar suspende as tentativas na sessão atual.
+## Rede e atualizações
 
-A versão 0.2.3 reduz escritas de rede e evita acumular movimentos antigos. Não há garantia de latência zero; a rede continua influenciando o atraso.
+Deixe o receptor ativo e confirme o primeiro acesso na janela dele. Se o Windows solicitar permissão, permita somente na rede privada confiável. Porta TCP 48765; não a encaminhe no roteador. O programa não altera o firewall automaticamente.
 
-## Atualizações
-O programa verifica as releases do repositório ao abrir e permite uma verificação manual em Buscar atualizações. Atualizações válidas são baixadas por HTTPS, verificadas com SHA-256 e instaladas quando o controle estiver livre. O aplicativo reabre e preserva os dados do usuário. Há cópia anterior e tentativa de recuperação se a interface nova não confirmar que abriu. Não execute o programa dentro do ZIP ou numa pasta sem permissão de gravação.
+Desde a 0.2.0, o mouseDz verifica as releases do repositório ao abrir e permite uma verificação manual em Preferências → Buscar atualizações. O download usa HTTPS e SHA-256. A instalação aguarda o controle ficar livre e preserva os dados do usuário. A 0.1.0 precisa de atualização manual uma vez.
 
-A 0.1.0 não tinha atualizador: quem a usa precisa baixar a 0.2.0 manualmente uma vez. A partir daí, as próximas releases publicadas são verificadas ao iniciar, incluindo prévias numéricas.
+## Dados e limites
 
-## Privacidade e limites
-A chave privada é protegida pelo DPAPI do usuário em %LOCALAPPDATA%\mouseDz\identity.dpapi. Não compartilhe esse arquivo. O convite contém IPs locais e certificado público; compartilhe apenas com o computador que quer autorizar.
+Identidade privada protegida com DPAPI em %LOCALAPPDATA%\mouseDz\identity.dpapi. Não compartilhe nem copie esse arquivo entre PCs. O convite contém IPs e certificado público; envie apenas ao computador que quer autorizar.
 
-Sem arquivos/área de transferência, controle de UAC ou tela de bloqueio. Uma conexão por vez. Sem assinatura digital ou auditoria independente. Testes de rede local e atualização isolada passaram; o teste físico entre dois PCs ainda precisa ser realizado.
+Sem arquivos/área de transferência compartilhados, serviço de sistema ou controle de UAC/tela de bloqueio. Uma sessão por vez. Sem assinatura digital ou auditoria independente. A latência depende da rede. Testes locais não substituem a validação do seu conjunto de máquinas.

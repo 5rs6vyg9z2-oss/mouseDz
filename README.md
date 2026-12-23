@@ -4,27 +4,28 @@ Mouse e teclado entre dois computadores Windows na rede local. Atravesse a borda
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.4/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.5/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.4/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.4/mouseDz-0.2.4-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.5/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.2.5/mouseDz-0.2.5-windows-x64.zip)
 
-**0.2.4 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
+**0.2.5 — prévia de testes.** Atualize os dois computadores para usar o novo pareamento. A versão 0.1.0 precisa ser substituída manualmente uma vez: ela ainda não tinha atualizador.
 
-## Conectar sem digitar IP ou códigos longos nos dois lados
+## Conectar
 
-1. No computador que receberá o controle, clique em **Receber neste PC → Copiar convite**.
-2. Envie esse convite ao computador principal por um canal de confiança.
-3. No principal, clique em **Colar convite**, escolha direita/esquerda e clique **Conectar**.
-4. No receptor, confirme **Autorizar computador** somente se você acabou de iniciar essa conexão.
-5. Atravesse a borda escolhida para controlar o outro PC.
+A interface tem três abas: **Controlar outro PC**, **Receber controle** e **Preferências**, com tema preto, verde e violeta.
 
-O campo do convite do outro PC e o botão Colar permanecem disponíveis mesmo após ativar Receber neste PC. Ctrl+V e Shift+Insert usam a mesma validação do botão. Ao carregar um convite válido, o modo de espera local é encerrado para permitir Conectar.
+1. No computador receptor, abra **Receber controle** e clique **Gerar convite e receber**.
+2. Use **Copiar convite** para enviá-lo por mensagem ao principal, ou **Salvar arquivo** para compartilhar um `.mouseDz`.
+3. No computador principal, abra **Controlar outro PC** e use **Colar convite**, **Ctrl+V** ou **Abrir arquivo**.
+4. Confira o nome reconhecido, escolha o lado e clique **Conectar**. Confirme o primeiro acesso no receptor.
 
-A área de transferência não é compartilhada entre computadores: envie o convite por mensagem ou use **Salvar convite em arquivo** no receptor e **Abrir convite** no principal. Textos enviados dentro de mensagens e caracteres invisíveis de formatação são tratados; conteúdo inválido ou convite do próprio PC mostra uma orientação.
+Há apenas um campo editável de convite. O texto colado sempre aparece, inclusive se for inválido; a orientação fica logo abaixo. O aplicativo não apaga a entrada nem encerra uma conexão enquanto você edita. Um convite do próprio PC é identificado e não permite conexão.
 
-O convite já inclui os IPs e a identidade do receptor. O programa tenta os endereços automaticamente e lembra os computadores autorizados. Se o IP do receptor mudar, gere um novo convite.
+Ctrl+V também funciona fora do campo: abre a aba de controle e carrega o convite. O menu de contexto e Shift+Insert usam o mesmo fluxo. Texto com formatação, quebras de linha, caracteres invisíveis, URL escapada, conteúdo HTML e arquivos `.mouseDz` copiados do Explorador são tratados. A leitura do clipboard acontece em segundo plano, com tentativas limitadas se estiver ocupado; resultados antigos não substituem uma edição mais recente.
 
-Marque **Lembrar e reconectar automaticamente** nos PCs para retomar o modo usado ao abrir o programa. **Desconectar** suspende as tentativas na sessão atual; **Esquecer computadores autorizados** remove os pareamentos e desativa a reconexão.
+A área de transferência não é sincronizada entre PCs. Copiar em um computador não faz o convite aparecer no outro: envie a mensagem ou leve o arquivo. Nenhum convite é enviado a um serviço externo pelo mouseDz.
+
+O convite inclui a identidade e os endereços do receptor. Computadores autorizados ficam lembrados; a autorização do primeiro acesso permanece obrigatória. Se o IP e o nome não forem mais alcançáveis após mudar de rede, gere um convite novo.
 
 ## Iniciar e conectar com o Windows
 
@@ -75,7 +76,9 @@ Compilação com o C# do .NET Framework do Windows, sem pacotes externos. Os tes
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `src/Program.cs` | Interface, identidade e transporte |
+| `src/Program.cs` | Fluxo, identidade e transporte |
+| `src/Interface.cs` | Layout e tema visual |
+| `src/InvitationClipboard.cs` | Entrada de convite e leitura do clipboard |
 | `src/PacketQueue.cs` | Fila limitada de eventos de entrada |
 | `src/Pairing.cs` | Convites e preferências |
 | `src/InputBridge.cs` | Bordas e restauração de entrada |
