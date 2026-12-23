@@ -1,11 +1,17 @@
 # Security
 
-mouseDz 0.2.0 is a testing preview, not an independently audited remote-control product.
+mouseDz 0.3.0 is a testing preview, not an independently audited remote-control product.
 
-Use a private trusted network. Share the receiver's invitation through a trusted channel. The invitation pins the receiver certificate; the receiver explicitly approves the controller certificate on first access. Remembered controllers may reconnect while receiving is active. Use Forget authorized computers to revoke trust. Do not forward TCP 48765 on your router.
+Use a private trusted network. Share invitations through a trusted channel. The invitation pins the receiver certificate; the receiver explicitly approves the controller certificate on first access. Remembered controllers may reconnect while receiving is active. Forget authorized computers revokes trust.
 
-The private identity is protected with Windows DPAPI for the current user. Never publish identity.dpapi, exported private keys, invitations or peer configuration in an issue. Invitations contain network addresses and the public certificate fingerprint.
+Control uses TCP 48765. Optional text/file sharing uses a separate mutually authenticated TLS 1.2 channel on TCP 48766, bound to the active authenticated control peer. Do not forward either port on your router. Firewall rules are not changed automatically.
 
-Startup updates query published numeric releases of 5rs6vyg9z2-oss/mouseDz, including previews. Downloads require HTTPS, an expected repository asset URL and the GitHub SHA-256 digest. Local update plans are protected by DPAPI. Updates run with the user's existing permissions, preserve peer data and keep a previous executable for recovery. Repository/account compromise is outside the integrity check's protection. Binaries are not Authenticode signed.
+Text synchronization is opt-in on both peers and sends newly copied Unicode text, up to 1 MB UTF-8. A received-data marker prevents echo. File paths and clipboard history are not synchronized. Disable text sharing before copying information you want to keep local.
 
-Use GitHub private vulnerability reporting in the Security tab when available. Do not publish sensitive information or vulnerability details in a public issue.
+File receiving is opt-in and every offer requires the user to choose a destination. A single outgoing file, up to 1 GB, is streamed in bounded chunks. Sender-controlled paths, reserved names, malformed lengths, out-of-order offsets and oversize offers are rejected. Files are written to a temporary sibling and committed only after size and SHA-256 checks. Existing files are not overwritten. Partial transfers are discarded on cancellation or disconnection. Received files are never automatically opened or executed. Integrity checks do not determine whether a file is benign.
+
+Private identity uses Windows DPAPI for the current user. Never publish identity.dpapi, invitations, private keys or clipboard contents in an issue.
+
+Startup updates query published numeric releases of 5rs6vyg9z2-oss/mouseDz, including previews. Downloads require HTTPS, an expected repository asset URL and the GitHub SHA-256 digest. Local plans are protected by DPAPI; updates retain user data and an executable backup. A compromised repository/account is outside the integrity check's protection. Binaries are not Authenticode signed.
+
+Use GitHub private vulnerability reporting in Security when available. Do not put sensitive data or vulnerability details in a public issue.

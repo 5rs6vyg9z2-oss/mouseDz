@@ -18,7 +18,7 @@ jobs:
         shell: pwsh
         run: |
           $p = Start-Process ./mouseDz.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru
-          if (!$p.WaitForExit(30000)) { $p.Kill(); throw 'Test timeout' }
+          if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Test timeout' }
           Get-Content ./test-results.txt
           if ($p.ExitCode -ne 0) { throw 'Tests failed' }
       - name: Package

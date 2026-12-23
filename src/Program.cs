@@ -87,6 +87,8 @@ sealed class Connection : IDisposable {
     public string LastError {get; private set;}
     public bool WasAuthenticated {get; private set;}
     public bool IdentityRejected {get; private set;}
+    public string RemoteAddress {get;private set;}
+    public string PeerFingerprint {get;private set;}
     SslStream stream;
     readonly PacketQueue queue = new PacketQueue();
     int stopped;
@@ -107,6 +109,7 @@ sealed class Connection : IDisposable {
             else stream.AuthenticateAsClient("mouseDz",new X509CertificateCollection(new[]{cert}),SslProtocols.Tls12,false);
             if(Volatile.Read(ref stopped)!=0) return;
             stream.ReadTimeout=10000;
+            RemoteAddress=((IPEndPoint)tcp.Client.RemoteEndPoint).Address.ToString();PeerFingerprint=Identity.Fingerprint(stream.RemoteCertificate);
             WasAuthenticated=true;
             if(Authenticated!=null) Authenticated();
             if(Status!=null) Status("Conectado. Atravesse a borda escolhida para controlar o outro PC.");
@@ -193,10 +196,10 @@ sealed partial class MainForm : Form {
         Shown+=(s,e)=>{Updater.MarkReady();CheckUpdates();if(preferences.AutoReconnect){if(preferences.ReceiveMode)StartListening();else if(!string.IsNullOrEmpty(preferences.LastInvite))StartConnecting(false);}if(startHidden && ((preferences.ReceiveMode && preferences.TrustedFingerprints.Count>0)||!string.IsNullOrEmpty(preferences.LastInvite)))Hide();};
         FormClosing+=(s,e)=>Cleanup();
     }
-    void Cleanup(){if(closing)return;closing=true;retry.Dispose();validationTimer.Dispose();clipboardTimer.Dispose();tooltips.Dispose();if(bridge!=null){Stop();bridge.Dispose();}tray.Dispose();if(cert!=null)cert.Dispose();}
+    void Cleanup(){if(closing)return;closing=true;retry.Dispose();shareRetryTimer.Dispose();shareClipboardTimer.Dispose();validationTimer.Dispose();clipboardTimer.Dispose();tooltips.Dispose();if(bridge!=null){Stop();bridge.Dispose();}tray.Dispose();if(cert!=null)cert.Dispose();}
     protected override void Dispose(bool disposing){if(disposing)Cleanup();base.Dispose(disposing);}
     void CheckUpdates(){if(pendingUpdate!=null){ApplyPendingUpdate();return;}Updater.Check(text=>UI(()=>updateStatus.Text=text),package=>UI(()=>{pendingUpdate=package;updateStatus.Text="Versão "+package.Version+" pronta. Aguardando o controle ficar livre para instalar.";ApplyPendingUpdate();}));}
-    void ApplyPendingUpdate(){if(pendingUpdate==null||applyingUpdate||bridge.IsControlling)return;try{Updater.Install(pendingUpdate);applyingUpdate=true;Close();}catch(Exception e){pendingUpdate=null;updateStatus.Text="Não foi possível instalar: "+e.Message;}}
+    void ApplyPendingUpdate(){if(pendingUpdate==null||applyingUpdate||bridge.IsControlling||(sharing!=null&&sharing.Busy))return;try{Updater.Install(pendingUpdate);applyingUpdate=true;Close();}catch(Exception e){pendingUpdate=null;updateStatus.Text="Não foi possível instalar: "+e.Message;}}
     void UI(Action action){if(closing||IsDisposed)return;try{BeginInvoke(action);}catch(InvalidOperationException){}}
     void SetStatus(string text){UI(()=>{status.Text=text;tooltips.SetToolTip(status,text);});}
     void SavePreferences(){try{preferences.Save();}catch(Exception e){SetStatus("Não foi possível salvar as preferências: "+e.Message);}}
@@ -296,16 +299,16 @@ sealed partial class MainForm : Form {
         string remoteAddress=Convert.ToString(tcp.Client.RemoteEndPoint);
         var c=new Connection(tcp,cert,pin,server,server?(Func<X509Certificate,bool>)(certificate=>Authorize(certificate,remoteAddress)):null);session=c;
         c.Status+=text=>{if(run==generation)SetStatus(text);};
-        c.Authenticated+=()=>{if(run!=generation)return;bridge.Ready=!server;UI(()=>{if(run!=generation)return;preferences.ReceiveMode=server;preferences.Edge=side.SelectedIndex;preferences.AutoReconnect=automatic.Checked;if(invite!=null)preferences.LastInvite=invite.Encode();SavePreferences();ValidateInvitation();});};
+        c.Authenticated+=()=>{if(run!=generation)return;bridge.Ready=!server;UI(()=>{if(run!=generation)return;preferences.ReceiveMode=server;preferences.Edge=side.SelectedIndex;preferences.AutoReconnect=automatic.Checked;if(invite!=null)preferences.LastInvite=invite.Encode();SavePreferences();ValidateInvitation();StartSharing(c,server);});};
         c.Received+=p=>bridge.Receive(p,server);
         c.Closed+=()=>{
             lock(gate){if(session!=c)return;session=null;bridge.Reset();}
-            UI(()=>{if(run!=generation)return;if(!server && c.IdentityRejected)wantReconnect=false;if(listener==null)Busy(false);status.Text=string.IsNullOrEmpty(c.LastError)?(listener!=null?"Desconectado. Aguardando o computador pareado.":"Desconectado."):c.LastError+" Confira o convite e a autorização no outro PC.";});
+            UI(()=>{if(run!=generation)return;StopSharing();RefreshSharing();if(!server && c.IdentityRejected)wantReconnect=false;if(listener==null)Busy(false);status.Text=string.IsNullOrEmpty(c.LastError)?(listener!=null?"Desconectado. Aguardando o computador pareado.":"Desconectado."):c.LastError+" Confira o convite e a autorização no outro PC.";});
         };
         c.Start();
     }
     void Stop(){
-        Interlocked.Increment(ref generation);wantReconnect=false;receiveWanted=false;connectingInvite=null;bridge.Reset();
+        Interlocked.Increment(ref generation);StopSharing();wantReconnect=false;receiveWanted=false;connectingInvite=null;bridge.Reset();
         if(listener!=null){listener.Stop();listener=null;}
         lock(gate){if(pendingSocket!=null){pendingSocket.Close();pendingSocket=null;}if(session!=null){var c=session;session=null;c.Dispose();}}
         if(!closing)Busy(false);SetStatus("Desconectado. Controle local restaurado.");

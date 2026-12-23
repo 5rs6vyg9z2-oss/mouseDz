@@ -1,37 +1,27 @@
-# mouseDz 0.2.5 — instruções
+# mouseDz 0.3.0 — instruções rápidas
 
-## Conectar os dois PCs
-
+## Parear os PCs
 No receptor: Receber controle → Gerar convite e receber → Copiar convite ou Salvar arquivo.
-No principal: Controlar outro PC → Colar convite (Ctrl+V) ou Abrir arquivo → escolher o lado → Conectar.
-Confirme o primeiro acesso no receptor. Requer Windows 10/11 x64, .NET Framework 4.8 e uma rede local confiável.
+No principal: Controlar outro PC → Colar convite ou Abrir arquivo → escolher lado → Conectar.
+Confirme o primeiro acesso no receptor. Ctrl+V funciona em qualquer aba e mantém texto inválido visível para correção.
 
-## Colagem
+## Texto entre computadores
+Atualize os dois PCs para 0.3.0 ou superior. Na aba Compartilhar dos dois, ative Sincronizar textos copiados entre os PCs. Copie com Ctrl+C e cole no outro normalmente. O recurso é bidirecional e não retransmite o texto recebido em loop.
 
-Só existe um campo editável de convite, na aba Controlar outro PC. Ctrl+V abre essa aba mesmo se outra estiver selecionada. O texto sempre aparece e a validação fica abaixo: verde indica reconhecimento; erro ou convite do próprio PC apresenta orientação. A conexão ativa não é encerrada ao editar o campo.
+A opção vem desligada. Novos textos copiados serão enviados automaticamente ao PC pareado conectado quando habilitada nos dois lados. Pause para manter uma cópia somente local. Até 1 MB de texto UTF-8 por cópia; sem imagens, histórico ou caminhos de arquivos.
 
-Pode colar texto de uma mensagem, HTML, convite com quebras de linha e formatação invisível, ou um arquivo .mouseDz copiado do Explorador. O botão, Ctrl+V, Shift+Insert e o menu de contexto usam o mesmo fluxo. A leitura acontece em segundo plano e tenta novamente se a área de transferência estiver ocupada.
+## Arquivos
+No receptor, ative Permitir pedidos de recebimento de arquivos na aba Compartilhar. No remetente, Enviar arquivo. O receptor escolhe um destino ou cancela. Aguarde a confirmação. Cancelar transferência interrompe o trabalho em andamento.
 
-Se não houver texto/arquivo no clipboard deste PC, envie o convite do outro por mensagem ou compartilhe o arquivo. O mouseDz ainda não sincroniza a área de transferência entre computadores. Um código antigo de 64 caracteres sozinho não substitui o convite completo, que começa com mouseDz://.
+Até 1 GB por arquivo, um envio por vez por PC. Use ZIP para pastas. Copiar arquivos no Explorador não os transmite automaticamente; use o botão. O destino recebe um temporário e só disponibiliza o arquivo depois de conferir tamanho, sequência e SHA-256. Um nome alternativo evita substituir arquivos existentes. Arquivos recebidos não são executados automaticamente. Falha, cancelamento e desconexão removem o temporário.
 
-## Iniciar e reconectar com Windows
+## Inicialização e reconexão
+Em Preferências, Iniciar com o Windows e Reconectar automaticamente retomam o papel salvo após entrar na conta. Configure nos dois lados depois do primeiro pareamento. O nome e os IPs são tentados; mudanças de rede podem exigir novo convite. Não mova o executável após ativar a inicialização; reative se trocar de pasta.
 
-Depois do primeiro pareamento, abra Preferências e ative Iniciar com o Windows e Reconectar automaticamente nos dois PCs. A retomada acontece após entrar na conta e a rede estar disponível. Não mova ou apague o executável após ativar a inicialização; reative no novo local se mudar de pasta.
+## Se não funcionar
+Os dois PCs precisam estar ligados, na mesma rede e com o mouseDz aberto. O receptor precisa estar recebendo conexões. Compartilhamento requer a versão 0.3.0 nos dois e as permissões correspondentes ativadas. TCP 48765 controla o mouse; TCP 48766 leva texto/arquivos. Permita o aplicativo somente na rede privada confiável, quando o Windows solicitar. Regras manuais por porta devem incluir ambas. Não encaminhe as portas no roteador.
 
-O nome do computador e os IPs salvos são tentados. Se ambos deixarem de ser alcançáveis, gere novo convite. Desconectar suspende as tentativas nesta sessão. Esquecer computadores autorizados remove os pareamentos e desativa a reconexão.
+## Atualizações e dados
+O aplicativo consulta releases ao abrir. Também existe Preferências → Buscar atualizações. A instalação aguarda controle e transferências ficarem livres, verifica o download e preserva pareamento e configurações. A 0.1.0 precisa de uma atualização manual uma vez.
 
-## Voltar ao controle local
-
-Use Ctrl+Alt+F12, atravesse a borda de retorno ou use um dispositivo físico no receptor. Ao fechar ou desconectar, o aplicativo tenta liberar teclas/botões remotos. Minimizar mantém o programa na área de notificação; Sair encerra.
-
-## Rede e atualizações
-
-Deixe o receptor ativo e confirme o primeiro acesso na janela dele. Se o Windows solicitar permissão, permita somente na rede privada confiável. Porta TCP 48765; não a encaminhe no roteador. O programa não altera o firewall automaticamente.
-
-Desde a 0.2.0, o mouseDz verifica as releases do repositório ao abrir e permite uma verificação manual em Preferências → Buscar atualizações. O download usa HTTPS e SHA-256. A instalação aguarda o controle ficar livre e preserva os dados do usuário. A 0.1.0 precisa de atualização manual uma vez.
-
-## Dados e limites
-
-Identidade privada protegida com DPAPI em %LOCALAPPDATA%\mouseDz\identity.dpapi. Não compartilhe nem copie esse arquivo entre PCs. O convite contém IPs e certificado público; envie apenas ao computador que quer autorizar.
-
-Sem arquivos/área de transferência compartilhados, serviço de sistema ou controle de UAC/tela de bloqueio. Uma sessão por vez. Sem assinatura digital ou auditoria independente. A latência depende da rede. Testes locais não substituem a validação do seu conjunto de máquinas.
+Identidade privada em %LOCALAPPDATA%\mouseDz\identity.dpapi, protegida pelo DPAPI. Não compartilhe nem copie entre PCs. Sem controle de UAC/tela de bloqueio, assinatura digital ou auditoria independente. Testes em loopback não medem a latência real entre seus computadores.

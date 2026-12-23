@@ -9,7 +9,7 @@ namespace MouseDz {
 static class Tests {
     static int checks;
     static void Check(bool ok,string name){if(!ok)throw new Exception("FAIL: "+name);checks++;}
-    static X509Certificate2 Certificate(){using(var rsa=RSA.Create(2048)){var r=new CertificateRequest("CN=mouseDz test",rsa,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);using(var c=r.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1),DateTimeOffset.UtcNow.AddDays(2)))return new X509Certificate2(c.Export(X509ContentType.Pfx,""),"",X509KeyStorageFlags.UserKeySet);}}
+    internal static X509Certificate2 Certificate(){using(var rsa=RSA.Create(2048)){var r=new CertificateRequest("CN=mouseDz test",rsa,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);using(var c=r.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1),DateTimeOffset.UtcNow.AddDays(2)))return new X509Certificate2(c.Export(X509ContentType.Pfx,""),"",X509KeyStorageFlags.UserKeySet);}}
     static void Network(bool correctPin, bool firstPair=false, bool allowPair=true) {
         using(var a=Certificate())using(var b=Certificate())using(var got=new ManualResetEvent(false)) {
             var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();
@@ -79,14 +79,14 @@ static class Tests {
             invite.Addresses=new[]{"192.168.1.20"};invite.Fingerprint="bad";Check(!Invite.TryParse(invite.Encode(),out decoded),"invalid invitation identity");
             Check(Updater.ParseVersion("v0.10.0")>Updater.ParseVersion("0.2.0"),"numeric update order");
             Check(Updater.ParseVersion("0.2.0-beta")==null && Updater.ParseVersion("1.2")==null && Updater.ParseVersion("9999999999999.2.0")==null,"malformed versions rejected");
-            var asset=new ReleaseAsset{Name="mouseDz.exe",Url="https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz.exe",Size=2000,Digest="sha256:"+new string('a',64)};
+            var asset=new ReleaseAsset{Name="mouseDz.exe",Url="https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.4.0/mouseDz.exe",Size=2000,Digest="sha256:"+new string('a',64)};
             Check(Updater.ValidAsset(asset),"valid update asset");
-            asset.Url="https://github.com/other/repo/releases/download/v0.3.0/mouseDz.exe";Check(!Updater.ValidAsset(asset),"other update repository rejected");
-            asset.Url="http://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz.exe";Check(!Updater.ValidAsset(asset),"plain HTTP rejected");
-            asset.Url="https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz.exe";asset.Digest=null;Check(!Updater.ValidAsset(asset),"missing update digest rejected");
+            asset.Url="https://github.com/other/repo/releases/download/v0.4.0/mouseDz.exe";Check(!Updater.ValidAsset(asset),"other update repository rejected");
+            asset.Url="http://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.4.0/mouseDz.exe";Check(!Updater.ValidAsset(asset),"plain HTTP rejected");
+            asset.Url="https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.4.0/mouseDz.exe";asset.Digest=null;Check(!Updater.ValidAsset(asset),"missing update digest rejected");
             asset.Digest="sha256:"+new string('a',64);asset.Size=16000000;Check(!Updater.ValidAsset(asset),"oversized update rejected");asset.Size=2000;
             Version latest;Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.1.0",Assets=new[]{asset}}},out latest)==null,"downgrade ignored");
-            Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.3.0",Assets=new[]{asset}},new ReleaseInfo{Tag="v0.4.0",Draft=true,Assets=new[]{asset}}},out latest)==asset && latest.ToString()=="0.3.0","newest published valid release selected");
+            Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.4.0",Assets=new[]{asset}},new ReleaseInfo{Tag="v0.5.0",Draft=true,Assets=new[]{asset}}},out latest)==asset && latest.ToString()=="0.4.0","newest published valid release selected");
             Check(!Updater.InsideCache(Path.Combine(Path.GetTempPath(),"untrusted.exe")),"update paths restricted");
             Check(StartupEntry.Command(@"C:\Program Files\mouseDz\mouseDz.exe")==@"""C:\Program Files\mouseDz\mouseDz.exe"" --startup","quoted startup path");
             var targets=new Invite{Name="NOTEBOOK",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==2 && targets[0]=="NOTEBOOK" && targets[1]=="192.168.1.20","hostname reconnect fallback");
@@ -110,7 +110,8 @@ static class Tests {
                 typeof(MainForm).GetMethod("ApplyInvitation",flags).Invoke(form,new object[]{incoming.Encode()});
                 Check(((System.Windows.Forms.Button)typeof(MainForm).GetField("connect",flags).GetValue(form)).Enabled,"valid pasted invitation enables connect");
             }
-            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial and update policy.\r\n");
+            SharingTests.Run(Check);
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial, clipboard/file sharing and update policy.\r\n");
         } catch(Exception e) {File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),e.ToString());Environment.ExitCode=1;}
     }
 }
