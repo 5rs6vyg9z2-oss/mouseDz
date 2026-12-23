@@ -7,3 +7,4 @@ test-results.txt
 *.p12
 *.key
 .vs/
+performance-results.txt

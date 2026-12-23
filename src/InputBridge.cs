@@ -15,6 +15,15 @@ sealed class InputBridge : IDisposable {
     readonly Dictionary<int,bool> keys=new Dictionary<int,bool>();
     readonly HashSet<int> buttons=new HashSet<int>();
     public volatile bool Ready;
+    public volatile bool BoundaryBlocked;
+    public volatile bool FileDropAvailable;
+    bool physicalLeftDown,suppressBoundaryUntilRelease;
+    readonly DragReleaseLatch dragRelease=new DragReleaseLatch();
+    public bool PhysicalLeftDown{get{lock(gate)return physicalLeftDown;}}
+    public bool DragButtonHeld{get{lock(gate)return buttons.Contains(1);}}
+    public bool IsSending{get{lock(gate)return sending;}}
+    public bool IsReceiving{get{lock(gate)return receiving;}}
+    public int DepartureEdge{get{lock(gate)return receiving?1-receiveEdge:Edge;}}
     public int Edge;
     public bool IsControlling {get{lock(gate)return sending||receiving;}}
     bool sending,receiving,controlHeld,altHeld;
@@ -34,6 +43,7 @@ sealed class InputBridge : IDisposable {
         if((data.flags&1)!=0)return Native.CallNextHookEx(mouseHook,code,wp,lp);
         int message=wp.ToInt32();
         lock(gate) {
+            if(message==0x201)physicalLeftDown=true;else if(message==0x202){physicalLeftDown=false;suppressBoundaryUntilRelease=false;}
             if(receiving) ReturnLocal();
             if(sending) {
                 if(message==0x200) {
@@ -48,11 +58,12 @@ sealed class InputBridge : IDisposable {
                         case 0x20B:case 0x20C:button=((data.mouseData>>16)&0xffff)==1 ? 4 : 5;down=message==0x20B ? 1 : 0;break;
                         case 0x20A:case 0x20E:send(new Packet(3,(short)(data.mouseData>>16),message==0x20E ? 1 : 0,0));break;
                     }
-                    if(button!=0)send(new Packet(2,button,down,0));
+                    if(button==1&&down==0&&dragRelease.HoldRelease()){}
+                    else if(button!=0)send(new Packet(2,button,down,0));
                 }
                 return new IntPtr(1);
             }
-            if(Ready && message==0x200) {
+            if(Ready && !BoundaryBlocked && !suppressBoundaryUntilRelease && !(FileDropAvailable&&physicalLeftDown) && message==0x200) {
                 Rectangle all=SystemInformation.VirtualScreen;
                 if((Edge==0 && data.point.x>=all.Right-1) || (Edge==1 && data.point.x<=all.Left)) {
                     returnPoint=new Point(Edge==0 ? all.Right-8 : all.Left+8,data.point.y);
@@ -106,9 +117,9 @@ sealed class InputBridge : IDisposable {
             switch(p.Type) {
                 case 1:
                     Native.Point current;Native.GetCursorPos(out current);Rectangle area=SystemInformation.VirtualScreen;
-                    if(ShouldReturn(receiveEdge,area,current.x,p.A,(Stopwatch.GetTimestamp()-entered)*1000/Stopwatch.Frequency)) {ReturnLocal();return;}
+                    if(!BoundaryBlocked&&!suppressBoundaryUntilRelease&&!(FileDropAvailable&&buttons.Contains(1))&&ShouldReturn(receiveEdge,area,current.x,p.A,(Stopwatch.GetTimestamp()-entered)*1000/Stopwatch.Frequency)) {ReturnLocal();return;}
                     Native.Move(p.A,p.B);break;
-                case 2:if(p.B==1)buttons.Add(p.A);else buttons.Remove(p.A);Native.Button(p.A,p.B==1);break;
+                case 2:if(p.B==1)buttons.Add(p.A);else{buttons.Remove(p.A);if(p.A==1)suppressBoundaryUntilRelease=false;}Native.Button(p.A,p.B==1);break;
                 case 3:Native.Wheel(p.A,p.B==1);break;
                 case 4:if(p.B==1)keys[p.A]=p.C==1;else keys.Remove(p.A);Native.Key(p.A,p.B==1,p.C==1);break;
             }
@@ -117,9 +128,22 @@ sealed class InputBridge : IDisposable {
     internal static bool ShouldReturn(int edge,Rectangle area,int x,int dx,long elapsedMs) {
         return elapsedMs>=120&&((edge==0&&x<=area.Left+1&&dx<0)||(edge==1&&x>=area.Right-2&&dx>0));
     }
+    public bool BeginFileDrag(int edge,int y){lock(gate){
+        if(!Ready||!physicalLeftDown)return false;
+        Rectangle all=SystemInformation.VirtualScreen;
+        returnPoint=new Point(edge==0?all.Right-8:all.Left+8,all.Top+(int)((long)y*(all.Height-1)/10000));
+        var bounds=Screen.FromPoint(returnPoint).Bounds;anchor=new Point(bounds.Left+bounds.Width/2,bounds.Top+bounds.Height/2);
+        sending=true;dragRelease.Begin();
+        send(new Packet(5,edge,y,1));Native.SetCursorPos(anchor.X,anchor.Y);return true;
+    }}
+    public void FileDragRunning(){lock(gate){if(dragRelease.Running()&&sending)send(new Packet(2,1,0,0));}}
+    public void BlockBoundaryUntilRelease(){lock(gate)suppressBoundaryUntilRelease=physicalLeftDown||buttons.Contains(1);}
+    // OLE uses the authenticated logical button state, avoiding a synthetic click
+    // on whichever destination window happens to be under the pointer.
+    public void DragButton(bool down){lock(gate){if(down)buttons.Add(1);else{buttons.Remove(1);Native.Button(1,false);}}}
     public void ReturnLocal() {lock(gate){send(new Packet(6,0,0,0));Restore();}}
     void Restore() {
-        bool wasSending=sending;sending=receiving=false;
+        bool wasSending=sending;sending=receiving=false;dragRelease.Reset();suppressBoundaryUntilRelease=false;
         foreach(var key in keys) { try {Native.Key(key.Key,false,key.Value);} catch(InvalidOperationException){} } keys.Clear();
         foreach(int b in buttons) { try {Native.Button(b,false);} catch(InvalidOperationException){} } buttons.Clear();
         if(wasSending)Native.SetCursorPos(returnPoint.X,returnPoint.Y);

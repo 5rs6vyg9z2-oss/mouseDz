@@ -8,6 +8,7 @@ namespace MouseDz {
 [DataContract] sealed class FileOffer {
  [DataMember]public string Id,Name,Digest;
  [DataMember]public long Size;
+ [DataMember(EmitDefaultValue=false)]public bool Drag;
  public bool Valid(){Guid id;return Guid.TryParseExact(Id,"N",out id)&&ShareWire.SafeName(Name)&&Size>=0&&Size<=ShareWire.MaxFile&&Digest!=null&&Digest.Length==64&&Identity.Valid(Digest.ToUpperInvariant());}
 }
 sealed class ShareFrame {
@@ -34,9 +35,9 @@ static class ShareWire {
  }
  public static ShareFrame Read(Stream stream){
   byte[] header=Exact(stream,5);int length=header[1]|header[2]<<8|header[3]<<16|header[4]<<24;
-  if(length<0||length>MaxFrame||header[0]>8)throw new IOException("Mensagem de compartilhamento inválida.");
+  if(length<0||length>MaxFrame||header[0]>12)throw new IOException("Mensagem de compartilhamento inválida.");
   var frame=new ShareFrame(header[0],Exact(stream,length));
-  if((frame.Kind==0&&length!=0)||(frame.Kind==1&&length!=2)||(frame.Kind==2&&length>MaxText)||(frame.Kind==3&&length>4096)||(frame.Kind>=4&&frame.Kind!=5&&length!=16)||(frame.Kind==5&&(length<24||length>Chunk+24)))throw new IOException("Tamanho de mensagem inválido.");
+  if((frame.Kind==0&&length!=0)||(frame.Kind==1&&length!=2)||(frame.Kind==2&&length>MaxText)||(frame.Kind==3&&length>4096)||(frame.Kind>=4&&frame.Kind<=8&&frame.Kind!=5&&length!=16)||(frame.Kind==5&&(length<24||length>Chunk+24))||(frame.Kind>=9&&length>512)||(frame.Kind>=11&&length!=16))throw new IOException("Tamanho de mensagem inválido.");
   return frame;
  }
  static byte[] Exact(Stream stream,int count){byte[] data=new byte[count];int offset=0;while(offset<count){int n=stream.Read(data,offset,count-offset);if(n==0)throw new EndOfStreamException();offset+=n;}return data;}
@@ -44,6 +45,7 @@ static class ShareWire {
 sealed class FileReceive:IDisposable {
  readonly FileOffer offer;readonly string desired,temporary;FileStream file;SHA256 hash;long position;bool complete;
  public string Id{get{return offer.Id;}}public long Position{get{return position;}}
+ public FileOffer Offer{get{return offer;}}
  public FileReceive(FileOffer offer,string destination){
   if(!offer.Valid())throw new IOException("Oferta inválida.");this.offer=offer;desired=Path.GetFullPath(destination);
   if(!ShareWire.SafeName(Path.GetFileName(desired)))throw new IOException("Nome de destino inválido.");

@@ -191,6 +191,8 @@ sealed partial class MainForm : Form {
         cert=Identity.Load();preferences=Preferences.Load();BuildInterface();
         updatePolling=new UpdatePolling(CheckUpdates);
         bridge=new InputBridge(p=>{var current=session;if(current!=null)current.Send(p);},SetStatus);
+        dragDrop=new DragCoordinator(this,bridge,()=>sharing,()=>receiveFiles.Checked,text=>sharingStatus.Text=text);
+        dragDrop.Changed+=RefreshSharing;
         side.SelectedIndexChanged+=(s,e)=>{bridge.Edge=side.SelectedIndex;preferences.Edge=side.SelectedIndex;SavePreferences();};
         listen.Click+=(s,e)=>StartListening();connect.Click+=(s,e)=>StartConnecting(false);stop.Click+=(s,e)=>Stop();
         copy.Click+=(s,e)=>CopyInvitation();
@@ -210,10 +212,10 @@ sealed partial class MainForm : Form {
         Shown+=(s,e)=>{Updater.MarkReady();updatePolling.Start();if(preferences.AutoReconnect){if(preferences.ReceiveMode)StartListening();else if(!string.IsNullOrEmpty(preferences.LastInvite))StartConnecting(false);}if(startHidden && ((preferences.ReceiveMode && preferences.TrustedFingerprints.Count>0)||!string.IsNullOrEmpty(preferences.LastInvite)))Hide();};
         FormClosing+=(s,e)=>Cleanup();
     }
-    void Cleanup(){if(closing)return;closing=true;if(updatePolling!=null)updatePolling.Dispose();retry.Dispose();shareRetryTimer.Dispose();shareClipboardTimer.Dispose();remoteClipboardTimer.Dispose();clipboardMonitorTimer.Dispose();validationTimer.Dispose();clipboardTimer.Dispose();tooltips.Dispose();if(bridge!=null){Stop();bridge.Dispose();}tray.Dispose();if(cert!=null)cert.Dispose();}
+    void Cleanup(){if(closing)return;closing=true;if(dragDrop!=null)dragDrop.Dispose();if(updatePolling!=null)updatePolling.Dispose();retry.Dispose();shareRetryTimer.Dispose();shareClipboardTimer.Dispose();remoteClipboardTimer.Dispose();clipboardMonitorTimer.Dispose();validationTimer.Dispose();clipboardTimer.Dispose();tooltips.Dispose();if(bridge!=null){Stop();bridge.Dispose();}tray.Dispose();if(cert!=null)cert.Dispose();}
     protected override void Dispose(bool disposing){if(disposing)Cleanup();base.Dispose(disposing);}
     void CheckUpdates(){if(closing||applyingUpdate)return;if(pendingUpdate!=null){ApplyPendingUpdate();return;}Updater.Check(text=>UI(()=>updateStatus.Text=text),package=>UI(()=>{pendingUpdate=package;updateStatus.Text="Versão "+package.Version+" pronta. Aguardando o controle ficar livre para instalar.";ApplyPendingUpdate();}));}
-    void ApplyPendingUpdate(){if(pendingUpdate==null||applyingUpdate||bridge.IsControlling||(sharing!=null&&sharing.Busy))return;try{Updater.Install(pendingUpdate);applyingUpdate=true;Close();}catch(Exception e){pendingUpdate=null;updateStatus.Text="Não foi possível instalar: "+e.Message;}}
+    void ApplyPendingUpdate(){if(pendingUpdate==null||applyingUpdate||bridge.IsControlling||(sharing!=null&&sharing.Busy)||(dragDrop!=null&&dragDrop.Busy))return;try{Updater.Install(pendingUpdate);applyingUpdate=true;Close();}catch(Exception e){pendingUpdate=null;updateStatus.Text="Não foi possível instalar: "+e.Message;}}
     void UI(Action action){if(closing||IsDisposed)return;try{BeginInvoke(action);}catch(InvalidOperationException){}}
     void SetStatus(string text){UI(()=>{status.Text=text;tooltips.SetToolTip(status,text);});}
     void SavePreferences(){try{preferences.Save();}catch(Exception e){SetStatus("Não foi possível salvar as preferências: "+e.Message);}}

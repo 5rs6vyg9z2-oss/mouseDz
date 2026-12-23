@@ -1,4 +1,4 @@
-# mouseDz 0.3.5 — instruções rápidas
+# mouseDz 0.3.6 — instruções rápidas
 
 ## Parear os PCs
 No receptor: Receber controle → Gerar convite e receber → Copiar convite ou Salvar arquivo.
@@ -9,6 +9,11 @@ Confirme o primeiro acesso no receptor. Ctrl+V funciona em qualquer aba e manté
 Atualize os dois PCs para 0.3.0 ou superior. Na aba Compartilhar dos dois, ative Sincronizar textos copiados entre os PCs. Copie com Ctrl+C e cole no outro normalmente. O recurso é bidirecional e não retransmite o texto recebido em loop.
 
 A opção vem desligada. Novos textos copiados serão enviados automaticamente ao PC pareado conectado quando habilitada nos dois lados. Pause para manter uma cópia somente local. Até 1 MB de texto UTF-8 por cópia; sem imagens, histórico ou caminhos de arquivos.
+
+## Arrastar entre telas
+Atualize os dois PCs para 0.3.6 e permita recebimento de arquivos na aba Compartilhar dos dois. Com o mesmo mouse do principal, arraste um arquivo local até a faixa verde da borda configurada. Mantenha o botão pressionado até o cursor atravessar; depois solte na área de trabalho ou numa pasta do outro PC. Para voltar, pegue um arquivo no PC remoto e arraste pela borda de retorno.
+
+Original preservado. Escape cancela; mover para fora da faixa cancela a preparação; soltar antes de atravessar não transfere. Um arquivo por vez, até 1 GB. Use ZIP para pastas ou vários arquivos. O arquivo precisa ser preparado pela rede antes da passagem; quanto maior, maior a espera. A cópia usa canal separado, filas limitadas e até 2 MiB/s para reduzir interferência com o mouse.
 
 ## Arquivos
 No receptor, ative Permitir pedidos de recebimento de arquivos na aba Compartilhar. No remetente, Enviar arquivo. O receptor escolhe um destino ou cancela. Aguarde a confirmação. Cancelar transferência interrompe o trabalho em andamento.

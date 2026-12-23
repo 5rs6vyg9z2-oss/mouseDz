@@ -4,11 +4,11 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.5/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.6/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.5/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.5/mouseDz-0.3.5-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.6/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.6/mouseDz-0.3.6-windows-x64.zip)
 
-**0.3.5 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
+**0.3.6 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
 
 ## Conectar
 
@@ -30,6 +30,21 @@ Abra **Compartilhar** nos dois PCs e ative **Sincronizar textos copiados entre o
 A opção vem desligada. Quando ativa, novos textos copiados são enviados automaticamente ao computador pareado e conectado. Pause antes de copiar dados que queira manter somente no PC local. Não envia histórico do clipboard, imagens nem caminhos de arquivos. Limite: 1 MB em UTF-8 por texto. Uma marca de origem evita retransmissão infinita do texto recebido.
 
 A 0.3.5 repete operações quando o clipboard está ocupado, preserva o último texto recebido até conseguir aplicá-lo e permite recópias do mesmo texto após uma resposta. Ao desconectar ou desativar a opção, interrompe as tentativas. A aba Compartilhar mostra separadamente as permissões locais e remotas; elas são anunciadas novamente a cada 5 segundos. Conteúdo do clipboard não é gravado em logs nem em disco.
+
+## Arrastar arquivos entre os PCs
+
+Requer **0.3.6 nos dois PCs**, pareamento ativo e **Compartilhar → Permitir pedidos de recebimento de arquivos** ativado em cada destino. A aba mostra se a extensão de arraste é compatível; PCs antigos continuam com texto e envio pelo botão.
+
+1. Usando o mouse do PC principal, pegue **um arquivo local** e arraste até a borda configurada para o outro PC.
+2. Uma faixa verde aparece. **Mantenha o botão pressionado** enquanto o arquivo é preparado. Mover de volta para fora da faixa cancela a preparação.
+3. Quando o cursor atravessar, solte o arquivo na área de trabalho ou numa pasta do Explorador do outro PC.
+4. Para trazer um arquivo de volta, continue usando o mesmo mouse no PC remoto e arraste até a borda de retorno.
+
+É uma **cópia**: o original é preservado. Escape cancela o arraste nativo; Ctrl+Alt+F12 devolve o controle e cancela uma passagem em andamento. Soltar antes de atravessar cancela o envio. Um arquivo por vez, até **1 GB**; compacte pastas e seleções múltiplas em ZIP. Caminhos de rede e objetos virtuais de aplicativos não são aceitos nesta versão.
+
+O arquivo é verificado antes de iniciar o arraste no destino. Arquivos grandes precisam ser preparados pela rede antes de o cursor atravessar; isso pode levar tempo. O mouse continua com seu canal TLS separado, sem aguardar dados do arquivo. Envios de arquivo usam threads de prioridade menor e limite de **2 MiB/s**, além de filas limitadas. Isso reduz concorrência; não garante latência zero em redes congestionadas.
+
+O receptor prepara arquivos em `%LOCALAPPDATA%\mouseDz\drag-staging`. Cache limitado a 2 GB e 128 pastas; arquivos com mais de 24 horas são limpos ao preparar outro arraste. Cancelamentos descartam a preparação. Depois de soltar, o Windows trata a cópia e eventuais conflitos de nomes no destino. O mouseDz não executa o arquivo.
 
 ## Transferir arquivos
 
@@ -80,6 +95,7 @@ Compila com o C# do .NET Framework instalado no Windows, sem pacotes externos. A
 | `src/SharingProtocol.cs` | Mensagens, validação e gravação transacional |
 | `src/SharingLink.cs`, `src/SharingSession.cs` | Canal TLS e transferência |
 | `src/SharingUI.cs` | Clipboard e interface de compartilhamento |
+| `src/NativeDrag.cs`, `src/DragProtocol.cs` | Arraste nativo, passagem e cache restrito |
 | `src/Updater.cs`, `src/StartupEntry.cs` | Atualizações e inicialização |
 | `src/Tests.cs`, `src/SharingTests.cs` | Testes locais |
 
