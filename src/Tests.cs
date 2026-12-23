@@ -32,16 +32,26 @@ static class Tests {
     sealed class CountingStream:MemoryStream {public int Calls;public override void Write(byte[] b,int o,int c){Calls++;base.Write(b,o,c);}public override void WriteByte(byte b){Calls++;base.WriteByte(b);}}
     static void QueueAndReconnect(){
         using(var legacy=new CountingStream())using(var current=new CountingStream()){var w=new BinaryWriter(legacy);w.Write((byte)1);w.Write(-20);w.Write(30);w.Write(0);new Packet(1,-20,30,0).Write(new BinaryWriter(current));Check(legacy.Calls==4 && current.Calls==1,"one transport write per message instead of four");Check(Convert.ToBase64String(legacy.ToArray())==Convert.ToBase64String(current.ToArray()),"wire format unchanged");}
-        var queue=new PacketQueue(3);Packet p;queue.Add(new Packet(1,2,3,0));queue.Add(new Packet(1,4,-1,0));queue.Add(new Packet(4,65,1,0));queue.Add(new Packet(1,7,8,0));
-        Check(queue.Take(out p,0)&&p.Type==1&&p.A==6&&p.B==2,"adjacent movement combined");
+        var queue=new PacketQueue(4);Packet p;queue.Add(new Packet(1,2,3,0));queue.Add(new Packet(1,4,-1,0));queue.Add(new Packet(4,65,1,0));queue.Add(new Packet(1,7,8,0));
+        Check(queue.Take(out p,0)&&p.Type==1&&p.A==2&&p.B==3&&queue.Take(out p,0)&&p.Type==1&&p.A==4&&p.B==-1,"individual mouse displacements preserved");
         Check(queue.Take(out p,0)&&p.Type==4,"key order preserved");Check(queue.Take(out p,0)&&p.Type==1&&p.A==7,"movement does not cross key barrier");
         queue.Add(new Packet(1,32760,0,0));queue.Add(new Packet(1,20,0,0));Check(queue.Take(out p,0)&&p.A==32760&&queue.Take(out p,0)&&p.A==20,"movement range does not truncate displacement");
         queue.Add(new Packet(4,65,1,0));queue.Add(new Packet(6,0,0,0));Check(queue.Take(out p,0)&&p.Type==6&&!queue.Take(out p,0),"return drops stale input and releases control");
-        queue.Add(new Packet(4,65,1,0));queue.Add(new Packet(4,66,1,0));queue.Add(new Packet(4,67,1,0));Check(!queue.Add(new Packet(4,68,1,0)),"input queue stays bounded");queue.Close();Check(!queue.Add(new Packet(0,0,0,0))&&!queue.Take(out p,0),"closed queue wakes and stops");
+        queue.Add(new Packet(4,65,1,0));queue.Add(new Packet(4,66,1,0));queue.Add(new Packet(4,67,1,0));queue.Add(new Packet(4,68,1,0));Check(!queue.Add(new Packet(4,69,1,0)),"input queue stays bounded");queue.Close();Check(!queue.Add(new Packet(0,0,0,0))&&!queue.Take(out p,0),"closed queue wakes and stops");
         using(var a=Certificate())using(var b=Certificate()){
             for(int round=0;round<3;round++){using(var got=new ManualResetEvent(false)){var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();var tcp=new TcpClient();tcp.Connect(IPAddress.Loopback,((IPEndPoint)listener.LocalEndpoint).Port);var accepted=listener.AcceptTcpClient();listener.Stop();
                 using(var server=new Connection(accepted,b,Identity.Fingerprint(a),true,c=>{throw new Exception("Unexpected reauthorization");}))using(var client=new Connection(tcp,a,Identity.Fingerprint(b),false)){server.Received+=message=>{if(message.Type==5)got.Set();};client.Authenticated+=()=>client.Send(new Packet(5,0,5000,1));server.Start();client.Start();Check(got.WaitOne(5000),"remembered TLS pair reconnects after disconnect "+round);}}}
             using(var ended=new ManualResetEvent(false)){var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();var tcp=new TcpClient();tcp.Connect(IPAddress.Loopback,((IPEndPoint)listener.LocalEndpoint).Port);listener.AcceptTcpClient().Close();listener.Stop();using(var client=new Connection(tcp,a,Identity.Fingerprint(b),false)){client.Closed+=()=>ended.Set();client.Start();Check(ended.WaitOne(5000)&&!client.IdentityRejected,"interrupted handshake remains retryable");}}
+        }
+    }
+    static void NetworkBurst(){
+        using(var a=Certificate())using(var b=Certificate())using(var done=new ManualResetEvent(false)){
+            var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();var tcp=new TcpClient();tcp.Connect(IPAddress.Loopback,((IPEndPoint)listener.LocalEndpoint).Port);var accepted=listener.AcceptTcpClient();listener.Stop();int arrived=0;bool ordered=true;
+            using(var server=new Connection(accepted,b,Identity.Fingerprint(a),true))using(var client=new Connection(tcp,a,Identity.Fingerprint(b),false)){
+                server.Received+=p=>{if(p.Type==0)return;arrived++;if(p.Type!=1||p.A!=arrived||p.B!=-arrived)ordered=false;if(arrived==200)done.Set();};
+                client.Authenticated+=()=>{for(int i=1;i<=200;i++)client.Send(new Packet(1,i,-i,0));};server.Start();client.Start();
+                Check(done.WaitOne(5000)&&ordered,"200 batched TLS movements arrive in exact order");
+            }
         }
     }
     public static void Run(){
@@ -76,7 +86,7 @@ static class Tests {
             Check(StartupEntry.Command(@"C:\Program Files\mouseDz\mouseDz.exe")==@"""C:\Program Files\mouseDz\mouseDz.exe"" --startup","quoted startup path");
             var targets=new Invite{Name="NOTEBOOK",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==2 && targets[0]=="NOTEBOOK" && targets[1]=="192.168.1.20","hostname reconnect fallback");
             targets=new Invite{Name="invalid/name",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==1,"invalid hostname excluded");
-            QueueAndReconnect();
+            QueueAndReconnect();NetworkBurst();
             Network(true);Network(false);Network(true,true,true);Network(true,true,false);
             using(var form=new MainForm()){
                 var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;

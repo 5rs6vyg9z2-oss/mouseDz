@@ -42,7 +42,7 @@ A instalação aguarda o controle de entrada ficar livre, substitui o executáve
 
 ## Fluidez e retomada da conexão
 
-O transporte envia cada mensagem em uma única escrita e agrupa apenas dados já na fila, sem introduzir espera para formar lotes. Movimentos adjacentes podem ser combinados; cliques, teclas e roda preservam sua ordem. A fila é limitada e devolver o controle descarta entradas antigas. O protocolo permanece compatível com as versões 0.2 anteriores.
+O transporte envia cada mensagem em uma única escrita e agrupa apenas dados já na fila, sem introduzir espera para formar lotes. Todos os deslocamentos individuais, cliques, teclas e eventos da roda preservam sua ordem. Agrupar escritas não soma deltas, para não alterar a aceleração aplicada pelo Windows. A fila é limitada e devolver o controle descarta entradas antigas. O protocolo permanece compatível com as versões 0.2 anteriores.
 
 Com Iniciar com o Windows e reconexão automática ativos nos dois PCs, o pareamento salvo é retomado após entrar na conta e a rede estar disponível. Uma interrupção durante a autenticação permite nova tentativa; identidade diferente continua sendo recusada. Tentativas ocorrem a cada dez segundos quando não há conexão. Uma perda silenciosa pode levar até o timeout de leitura, além da próxima tentativa, para ser percebida.
 
@@ -76,7 +76,7 @@ Compilação com o C# do .NET Framework do Windows, sem pacotes externos. Os tes
 | Arquivo | Responsabilidade |
 |---|---|
 | `src/Program.cs` | Interface, identidade e transporte |
-| `src/PacketQueue.cs` | Fila limitada e combinação de movimentos |
+| `src/PacketQueue.cs` | Fila limitada de eventos de entrada |
 | `src/Pairing.cs` | Convites e preferências |
 | `src/InputBridge.cs` | Bordas e restauração de entrada |
 | `src/StartupEntry.cs` | Inicialização na conta do Windows |
