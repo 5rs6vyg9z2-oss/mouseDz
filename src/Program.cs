@@ -160,11 +160,12 @@ sealed partial class MainForm : Form {
     readonly InputBridge bridge;
     readonly System.Windows.Forms.Timer retry=new System.Windows.Forms.Timer();
     TcpListener listener;
+    PeerDiscovery discovery;
     volatile TcpClient pendingSocket;
     volatile Connection session;
     readonly object gate=new object();
     volatile bool closing;
-    volatile bool wantReconnect;
+    volatile bool wantReconnect,connecting;
     bool receiveWanted;
     readonly HashSet<string> rejectedPeers=new HashSet<string>();
     int generation;
@@ -192,7 +193,7 @@ sealed partial class MainForm : Form {
         tray.Icon=Icon;tray.Text="mouseDz";tray.ContextMenuStrip=menu;tray.Visible=true;
         tray.DoubleClick+=(s,e)=>{Show();WindowState=FormWindowState.Normal;};
         Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized)Hide();};
-        retry.Interval=10000;retry.Tick+=(s,e)=>{ApplyPendingUpdate();if(receiveWanted && automatic.Checked && session==null && listener==null)StartListening(true);else if(wantReconnect && automatic.Checked && session==null && pendingSocket==null && listener==null)StartConnecting(true);};retry.Start();
+        retry.Interval=10000;retry.Tick+=(s,e)=>{ApplyPendingUpdate();if(receiveWanted && automatic.Checked && session==null && listener==null)StartListening(true);else if(wantReconnect && !connecting && automatic.Checked && session==null && pendingSocket==null && listener==null)StartConnecting(true);};retry.Start();
         Shown+=(s,e)=>{Updater.MarkReady();CheckUpdates();if(preferences.AutoReconnect){if(preferences.ReceiveMode)StartListening();else if(!string.IsNullOrEmpty(preferences.LastInvite))StartConnecting(false);}if(startHidden && ((preferences.ReceiveMode && preferences.TrustedFingerprints.Count>0)||!string.IsNullOrEmpty(preferences.LastInvite)))Hide();};
         FormClosing+=(s,e)=>Cleanup();
     }
@@ -231,7 +232,7 @@ sealed partial class MainForm : Form {
         if(string.IsNullOrWhiteSpace(invitation.Text)){invitationHint.Text="Cole o texto aqui, use Ctrl+V ou abra um arquivo .mouseDz.";invitationHint.ForeColor=Theme.Muted;connect.Text="Conectar";connect.Enabled=false;return;}
         if(!Invite.TryParse(invitation.Text,out parsed)){invitationHint.Text="Texto colado, mas o convite não foi reconhecido. Copie o conteúdo completo que começa com mouseDz://.";invitationHint.ForeColor=Theme.Error;connect.Text="Conectar";connect.Enabled=false;return;}
         if(parsed.Fingerprint==Identity.Fingerprint(cert)){invitationHint.Text="Este convite pertence a este PC. Use-o no outro computador, ou cole aqui o convite gerado lá.";invitationHint.ForeColor=Theme.Violet;connect.Text="Conectar";connect.Enabled=false;return;}
-        bool same=string.Equals(connectingInvite,parsed.Encode(),StringComparison.Ordinal);
+        Invite activeInvite;bool same=Invite.TryParse(connectingInvite,out activeInvite)&&activeInvite.Fingerprint==parsed.Fingerprint;
         if(same && session!=null && session.WasAuthenticated){invitationHint.Text="Conectado a "+parsed.Name+". Você pode colar outro convite para trocar de computador.";invitationHint.ForeColor=Theme.Green;connect.Text="Conectado";connect.Enabled=false;return;}
         if(same && pendingSocket!=null){invitationHint.Text="Conectando a "+parsed.Name+"…";invitationHint.ForeColor=Theme.Violet;connect.Text="Conectando…";connect.Enabled=false;return;}
         invitationHint.Text="Convite de "+parsed.Name+" reconhecido. Clique Conectar ou pressione Enter.";invitationHint.ForeColor=Theme.Green;connect.Text="Conectar";connect.Enabled=true;
@@ -260,6 +261,7 @@ sealed partial class MainForm : Form {
             string[] addresses=Invite.LocalAddresses();
             if(addresses.Length==0){SetStatus("Nenhuma rede IPv4 ativa. Conecte este PC ao Wi-Fi ou cabo e tente novamente.");return;}
             listener=new TcpListener(IPAddress.Any,Port);listener.Start(2);
+            try{discovery=new PeerDiscovery(Identity.Fingerprint(cert));}catch(SocketException){}
             localInvite.Text=new Invite{Name=Environment.MachineName,Addresses=addresses,Fingerprint=Identity.Fingerprint(cert)}.Encode();
             preferences.ReceiveMode=true;preferences.AutoReconnect=automatic.Checked;SavePreferences();Busy(true);
             SetStatus("Pronto para receber. Copie o convite para o outro PC. IPs: "+string.Join(", ",addresses));
@@ -276,13 +278,14 @@ sealed partial class MainForm : Form {
     void StartConnecting(bool reconnect){
         if(bridge.IsControlling){SetStatus("Use Ctrl+Alt+F12 antes de trocar a conexão.");return;}
         Invite invite;
-        if(!Invite.TryParse(invitation.Text,out invite)){if(!reconnect)MessageBox.Show(this,"No outro computador, clique Receber neste PC e Copiar convite. Cole o convite inteiro aqui.","Convite necessário");wantReconnect=false;return;}
+        if(!Invite.TryParse(reconnect?preferences.LastInvite:invitation.Text,out invite)){if(!reconnect)MessageBox.Show(this,"No outro computador, clique Receber neste PC e Copiar convite. Cole o convite inteiro aqui.","Convite necessário");wantReconnect=false;return;}
         if(invite.Fingerprint==Identity.Fingerprint(cert)){SetStatus("Este convite é deste PC. Use o convite gerado no OUTRO computador.");wantReconnect=false;return;}
-        Stop();connectingInvite=invite.Encode();int run=generation;bridge.Edge=side.SelectedIndex;Busy(true);wantReconnect=automatic.Checked;
+        Stop();connecting=true;connectingInvite=invite.Encode();int run=generation;bridge.Edge=side.SelectedIndex;Busy(true);wantReconnect=automatic.Checked;
         SetStatus("Procurando "+invite.Name+". No primeiro acesso, confirme a solicitação no outro PC.");
-        new Thread(()=>{
+        new Thread(()=>{try{
             string error="";
-            foreach(string host in invite.ConnectionTargets()){
+            var targets=new List<string>();IPAddress found=PeerDiscovery.Find(invite.Fingerprint,()=>closing||run!=generation);if(found!=null)targets.Add(found.ToString());foreach(string known in invite.ConnectionTargets())if(!targets.Contains(known))targets.Add(known);
+            foreach(string host in targets){
                 if(closing||run!=generation)return;
                 var tcp=new TcpClient();
                 lock(gate){if(run!=generation){tcp.Close();return;}pendingSocket=tcp;}
@@ -292,23 +295,24 @@ sealed partial class MainForm : Form {
                     lock(gate){if(run!=generation){tcp.Close();return;}pendingSocket=null;Attach(tcp,false,invite.Fingerprint,invite,run);}return;
                 }catch(Exception e){error=e.Message;tcp.Close();lock(gate){if(pendingSocket==tcp)pendingSocket=null;}}
             }
-            UI(()=>{if(run!=generation)return;Busy(false);status.Text="Não foi possível encontrar "+invite.Name+". Verifique: Receber ativo no outro PC, mesma rede e permissão do firewall em rede privada. Se o IP mudou, gere um novo convite. Detalhe: "+error;});
-        }){IsBackground=true}.Start();
+            UI(()=>{if(run!=generation)return;Busy(false);status.Text="Não foi possível encontrar "+invite.Name+". Verifique: Receber ativo no outro PC, mesma rede e permissão do firewall em rede privada. O programa tentará novamente e procurará novos endereços se a reconexão estiver ativa. Detalhe: "+error;});
+        }finally{if(run==generation)connecting=false;}}){IsBackground=true}.Start();
     }
     void Attach(TcpClient tcp,bool server,string pin,Invite invite,int run){
         string remoteAddress=Convert.ToString(tcp.Client.RemoteEndPoint);
         var c=new Connection(tcp,cert,pin,server,server?(Func<X509Certificate,bool>)(certificate=>Authorize(certificate,remoteAddress)):null);session=c;
         c.Status+=text=>{if(run==generation)SetStatus(text);};
-        c.Authenticated+=()=>{if(run!=generation)return;bridge.Ready=!server;UI(()=>{if(run!=generation)return;preferences.ReceiveMode=server;preferences.Edge=side.SelectedIndex;preferences.AutoReconnect=automatic.Checked;if(invite!=null)preferences.LastInvite=invite.Encode();SavePreferences();ValidateInvitation();StartSharing(c,server);});};
+        c.Authenticated+=()=>{if(run!=generation)return;bridge.Ready=!server;UI(()=>{if(run!=generation)return;preferences.ReceiveMode=server;preferences.Edge=side.SelectedIndex;preferences.AutoReconnect=automatic.Checked;if(invite!=null){var remembered=invite.RememberVerified(c.RemoteAddress);preferences.LastInvite=remembered.Encode();connectingInvite=remembered.Encode();Invite displayed;if(!invitation.ContainsFocus&&Invite.TryParse(invitation.Text,out displayed)&&displayed.Fingerprint==remembered.Fingerprint)invitation.Text=remembered.Encode();}SavePreferences();ValidateInvitation();StartSharing(c,server);});};
         c.Received+=p=>bridge.Receive(p,server);
         c.Closed+=()=>{
             lock(gate){if(session!=c)return;session=null;bridge.Reset();}
-            UI(()=>{if(run!=generation)return;StopSharing();RefreshSharing();if(!server && c.IdentityRejected)wantReconnect=false;if(listener==null)Busy(false);status.Text=string.IsNullOrEmpty(c.LastError)?(listener!=null?"Desconectado. Aguardando o computador pareado.":"Desconectado."):c.LastError+" Confira o convite e a autorização no outro PC.";});
+            UI(()=>{if(run!=generation)return;StopSharing();RefreshSharing();if(listener==null)Busy(false);if(!server && c.IdentityRejected){status.Text="O endereço encontrado apresentou uma identidade diferente. O PC salvo continua autorizado e a reconexão tentará novamente, sem confiar em outro certificado.";return;}status.Text=string.IsNullOrEmpty(c.LastError)?(listener!=null?"Desconectado. Aguardando o computador pareado.":"Desconectado."):c.LastError+" Confira o convite e a autorização no outro PC.";});
         };
         c.Start();
     }
     void Stop(){
-        Interlocked.Increment(ref generation);StopSharing();wantReconnect=false;receiveWanted=false;connectingInvite=null;bridge.Reset();
+        Interlocked.Increment(ref generation);StopSharing();wantReconnect=false;connecting=false;receiveWanted=false;connectingInvite=null;bridge.Reset();
+        if(discovery!=null){discovery.Dispose();discovery=null;}
         if(listener!=null){listener.Stop();listener=null;}
         lock(gate){if(pendingSocket!=null){pendingSocket.Close();pendingSocket=null;}if(session!=null){var c=session;session=null;c.Dispose();}}
         if(!closing)Busy(false);SetStatus("Desconectado. Controle local restaurado.");

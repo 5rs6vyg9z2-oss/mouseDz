@@ -1,10 +1,10 @@
 # Security
 
-mouseDz 0.3.0 is a testing preview, not an independently audited remote-control product.
+mouseDz 0.3.1 is a testing preview, not an independently audited remote-control product.
 
 Use a private trusted network. Share invitations through a trusted channel. The invitation pins the receiver certificate; the receiver explicitly approves the controller certificate on first access. Remembered controllers may reconnect while receiving is active. Forget authorized computers revokes trust.
 
-Control uses TCP 48765. Optional text/file sharing uses a separate mutually authenticated TLS 1.2 channel on TCP 48766, bound to the active authenticated control peer. Do not forward either port on your router. Firewall rules are not changed automatically.
+Control uses TCP 48765. Optional text/file sharing uses a separate mutually authenticated TLS 1.2 channel on TCP 48766, bound to the active authenticated control peer. UDP 48767 provides LAN discovery for the saved receiver identity. Discovery responses are untrusted routing hints: TLS must still authenticate the saved certificate before an address is persisted. Up to eight verified IPv4 addresses are remembered. Discovery does not authorize new peers. Do not forward these ports on your router. Firewall rules are not changed automatically.
 
 Text synchronization is opt-in on both peers and sends newly copied Unicode text, up to 1 MB UTF-8. A received-data marker prevents echo. File paths and clipboard history are not synchronized. Disable text sharing before copying information you want to keep local.
 

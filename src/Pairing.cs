@@ -47,9 +47,14 @@ sealed class Invite {
     }
     public string[] ConnectionTargets() {
         var targets=new List<string>();
-        if(Uri.CheckHostName(Name)==UriHostNameType.Dns)targets.Add(Name);
         foreach(string address in Addresses)if(!targets.Contains(address))targets.Add(address);
+        if(Uri.CheckHostName(Name)==UriHostNameType.Dns&&!targets.Contains(Name))targets.Add(Name);
         return targets.ToArray();
+    }
+    public Invite RememberVerified(string address){
+        IPAddress parsed;if(!IPAddress.TryParse(address,out parsed)||parsed.AddressFamily!=AddressFamily.InterNetwork||parsed.Equals(IPAddress.Any)||parsed.Equals(IPAddress.Broadcast))return this;
+        var addresses=new List<string>{parsed.ToString()};foreach(string known in Addresses)if(!addresses.Contains(known)&&addresses.Count<8)addresses.Add(known);
+        return new Invite{Name=Name,Fingerprint=Fingerprint,Addresses=addresses.ToArray()};
     }
     public static string[] LocalAddresses() {
         var addresses=new List<string>();

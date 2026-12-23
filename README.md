@@ -4,11 +4,11 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.1/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.0/mouseDz-0.3.0-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.1/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.1/mouseDz-0.3.1-windows-x64.zip)
 
-**0.3.0 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
+**0.3.1 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
 
 ## Conectar
 
@@ -40,13 +40,13 @@ Arquivos são enviados pelo botão, não pelo Ctrl+C do Explorador. Pastas devem
 
 Após o primeiro pareamento, marque **Preferências → Iniciar com o Windows** nos dois PCs. Isso também ativa a reconexão automática. A retomada acontece após entrar na conta e a rede estar disponível. **Desconectar** suspende as tentativas na sessão atual. **Esquecer computadores autorizados** remove o pareamento.
 
-O nome e os IPs do receptor são tentados; se todos deixarem de ser alcançáveis, gere um convite novo. Não mova ou apague o executável após ativar a inicialização; reative a opção se trocar de pasta.
+O programa guarda até oito IPs que passaram pela autenticação e tenta também o nome do receptor. Com a 0.3.1 nos dois PCs, procura automaticamente o receptor na rede local quando o IP muda. A descoberta não autoriza outro computador: a identidade salva continua sendo verificada. Um convite em edição não substitui o destino salvo das tentativas automáticas. Não mova ou apague o executável após ativar a inicialização; reative a opção se trocar de pasta.
 
 ## Rede e atualizações
 
 - Windows 10/11 x64 e .NET Framework 4.8.
 - Mesma rede local confiável. Redes de convidados podem isolar os PCs.
-- TCP **48765** para controle e **48766** para compartilhamento. Se usa regras de porta manuais, permita ambas no receptor. O programa não altera o firewall automaticamente; não encaminhe essas portas no roteador.
+- TCP **48765** para controle, **48766** para compartilhamento e UDP **48767** no receptor para descoberta local. Se usa regras de porta manuais, permita as três no receptor. O programa não altera o firewall automaticamente; não encaminhe essas portas no roteador.
 - TLS 1.2 e certificados dos computadores pareados em ambos os canais. O compartilhamento só é iniciado após autenticação do canal de controle.
 - Identidade privada protegida por DPAPI do usuário do Windows.
 

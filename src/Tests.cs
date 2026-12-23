@@ -89,7 +89,7 @@ static class Tests {
             Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.4.0",Assets=new[]{asset}},new ReleaseInfo{Tag="v0.5.0",Draft=true,Assets=new[]{asset}}},out latest)==asset && latest.ToString()=="0.4.0","newest published valid release selected");
             Check(!Updater.InsideCache(Path.Combine(Path.GetTempPath(),"untrusted.exe")),"update paths restricted");
             Check(StartupEntry.Command(@"C:\Program Files\mouseDz\mouseDz.exe")==@"""C:\Program Files\mouseDz\mouseDz.exe"" --startup","quoted startup path");
-            var targets=new Invite{Name="NOTEBOOK",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==2 && targets[0]=="NOTEBOOK" && targets[1]=="192.168.1.20","hostname reconnect fallback");
+            var targets=new Invite{Name="NOTEBOOK",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==2 && targets[0]=="192.168.1.20" && targets[1]=="NOTEBOOK","hostname reconnect fallback");
             targets=new Invite{Name="invalid/name",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==1,"invalid hostname excluded");
             QueueAndReconnect();NetworkBurst();
             Network(true);Network(false);Network(true,true,true);Network(true,true,false);
@@ -110,7 +110,7 @@ static class Tests {
                 typeof(MainForm).GetMethod("ApplyInvitation",flags).Invoke(form,new object[]{incoming.Encode()});
                 Check(((System.Windows.Forms.Button)typeof(MainForm).GetField("connect",flags).GetValue(form)).Enabled,"valid pasted invitation enables connect");
             }
-            SharingTests.Run(Check);
+            SharingTests.Run(Check);DiscoveryTests.Run(Check);
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial, clipboard/file sharing and update policy.\r\n");
         } catch(Exception e) {File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),e.ToString());Environment.ExitCode=1;}
     }

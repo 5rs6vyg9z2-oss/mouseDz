@@ -1,4 +1,4 @@
-# mouseDz 0.3.0 — instruções rápidas
+# mouseDz 0.3.1 — instruções rápidas
 
 ## Parear os PCs
 No receptor: Receber controle → Gerar convite e receber → Copiar convite ou Salvar arquivo.
@@ -16,10 +16,10 @@ No receptor, ative Permitir pedidos de recebimento de arquivos na aba Compartilh
 Até 1 GB por arquivo, um envio por vez por PC. Use ZIP para pastas. Copiar arquivos no Explorador não os transmite automaticamente; use o botão. O destino recebe um temporário e só disponibiliza o arquivo depois de conferir tamanho, sequência e SHA-256. Um nome alternativo evita substituir arquivos existentes. Arquivos recebidos não são executados automaticamente. Falha, cancelamento e desconexão removem o temporário.
 
 ## Inicialização e reconexão
-Em Preferências, Iniciar com o Windows e Reconectar automaticamente retomam o papel salvo após entrar na conta. Configure nos dois lados depois do primeiro pareamento. O nome e os IPs são tentados; mudanças de rede podem exigir novo convite. Não mova o executável após ativar a inicialização; reative se trocar de pasta.
+Em Preferências, Iniciar com o Windows e Reconectar automaticamente retomam o papel salvo após entrar na conta. Configure nos dois lados depois do primeiro pareamento. São guardados até oito IPs autenticados, além do nome. Na 0.3.1 nos dois PCs, a descoberta local procura o receptor mesmo depois de uma mudança de IP. Se o PC estiver desligado ou a rede ainda não estiver pronta, as tentativas continuam. Redes isoladas ou firewall podem impedir a descoberta; uma identidade nova exige novo pareamento. Não mova o executável após ativar a inicialização; reative se trocar de pasta.
 
 ## Se não funcionar
-Os dois PCs precisam estar ligados, na mesma rede e com o mouseDz aberto. O receptor precisa estar recebendo conexões. Compartilhamento requer a versão 0.3.0 nos dois e as permissões correspondentes ativadas. TCP 48765 controla o mouse; TCP 48766 leva texto/arquivos. Permita o aplicativo somente na rede privada confiável, quando o Windows solicitar. Regras manuais por porta devem incluir ambas. Não encaminhe as portas no roteador.
+Os dois PCs precisam estar ligados, na mesma rede e com o mouseDz aberto. O receptor precisa estar recebendo conexões. Compartilhamento requer a versão 0.3.0 nos dois e as permissões correspondentes ativadas. TCP 48765 controla o mouse; TCP 48766 leva texto/arquivos; UDP 48767 permite descoberta local no receptor. Permita o aplicativo somente na rede privada confiável, quando o Windows solicitar. Regras manuais por porta devem incluir as três portas. Não encaminhe as portas no roteador.
 
 ## Atualizações e dados
 O aplicativo consulta releases ao abrir. Também existe Preferências → Buscar atualizações. A instalação aguarda controle e transferências ficarem livres, verifica o download e preserva pareamento e configurações. A 0.1.0 precisa de uma atualização manual uma vez.
