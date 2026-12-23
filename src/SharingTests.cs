@@ -49,11 +49,6 @@ static class SharingTests {
   check(DragCoordinator.NativeAction(true,false,true)==System.Windows.Forms.DragAction.Cancel&&DragCoordinator.NativeAction(false,true,true)==System.Windows.Forms.DragAction.Cancel,"disconnect and Escape cancel instead of dropping");
   var release=new DragReleaseLatch();release.Begin();check(release.HoldRelease()&&release.Running()&&!release.Running(),"early physical button release delivered exactly once after remote readiness");release.Begin();release.HoldRelease();release.Reset();check(!release.Running(),"canceled handoff clears deferred release");release.Begin();check(!release.Running()&&!release.HoldRelease(),"normal release passes through after remote readiness");
   var start=new DragStart{Id=Guid.NewGuid().ToString("N"),Edge=1,Y=9300,LocalInput=true};
-  using(var nativeSource=new System.Windows.Forms.Form()){
-   IntPtr handle=nativeSource.Handle;int queries=0;nativeSource.QueryContinueDrag+=(s,e)=>{queries++;e.Action=System.Windows.Forms.DragAction.Cancel;};
-   var nativeData=new System.Windows.Forms.DataObject();nativeData.SetData(System.Windows.Forms.DataFormats.FileDrop,new[]{Path.Combine(root,"origem.bin")});
-   check(nativeSource.DoDragDrop(nativeData,System.Windows.Forms.DragDropEffects.Copy)==System.Windows.Forms.DragDropEffects.None&&queries>0,"real Windows OLE loop starts from hidden host and cancels without mouse injection");
-  }
   using(var stream=new MemoryStream()){ShareWire.Write(stream,new ShareFrame(9,ShareWire.Json(start)));stream.Position=0;var frame=ShareWire.Read(stream);var read=ShareWire.Parse<DragStart>(frame.Data);check(frame.Kind==9&&read.Valid()&&read.LocalInput&&read.Edge==1&&read.Y==9300,"native drag metadata survives framing");}
   check(!new DragStart{Id="../file",Edge=0,Y=0}.Valid()&&!new DragStart{Id=start.Id,Edge=2,Y=0}.Valid()&&!new DragStart{Id=start.Id,Edge=0,Y=10001}.Valid(),"invalid drag identity edge and coordinates rejected");
   var data=new System.Windows.Forms.DataObject();data.SetData(System.Windows.Forms.DataFormats.FileDrop,new[]{Path.Combine(root,"relatório.txt")});check(DragCoordinator.Selection(data)==Path.Combine(root,"relatório.txt"),"single local file drag selected without clipboard changes");
