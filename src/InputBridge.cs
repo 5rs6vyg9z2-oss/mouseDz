@@ -113,7 +113,9 @@ sealed class InputBridge : IDisposable {
                 Native.SetCursorPos(Math.Max(screen.Left,Math.Min(screen.Right-1,x)),Math.Max(screen.Top,Math.Min(screen.Bottom-1,y)));
                 status("Recebendo mouse e teclado. Ctrl+Alt+F12 para liberar.");return;
             }
-            if(!receiving)throw new InvalidOperationException("Entrada recebida fora de uma sessão de controle.");
+            // Frames already in flight after return belong to the previous handoff.
+            // TCP ordering keeps them before the next explicit enter (type 5).
+            if(!receiving)return;
             switch(p.Type) {
                 case 1:
                     Native.Point current;Native.GetCursorPos(out current);Rectangle area=SystemInformation.VirtualScreen;
@@ -126,7 +128,7 @@ sealed class InputBridge : IDisposable {
         }
     }
     internal static bool ShouldReturn(int edge,Rectangle area,int x,int dx,long elapsedMs) {
-        return elapsedMs>=120&&((edge==0&&x<=area.Left+1&&dx<0)||(edge==1&&x>=area.Right-2&&dx>0));
+        return ((edge==0&&x<=area.Left+1&&dx<0)||(edge==1&&x>=area.Right-2&&dx>0));
     }
     public bool BeginFileDrag(int edge,int y){lock(gate){
         if(!Ready||!physicalLeftDown)return false;

@@ -32,8 +32,12 @@ static class Tests {
     sealed class FragmentedStream:MemoryStream {public override int Read(byte[] b,int o,int c){return base.Read(b,o,Math.Min(3,c));}}
     sealed class CountingStream:MemoryStream {public int Calls;public override void Write(byte[] b,int o,int c){Calls++;base.Write(b,o,c);}public override void WriteByte(byte b){Calls++;base.WriteByte(b);}}
     static void QueueAndReconnect(){
+        using(var idleBridge=new InputBridge(packet=>{},message=>{})){
+            for(int i=0;i<1000;i++){idleBridge.Receive(new Packet(1,4,-2,0),true);idleBridge.Receive(new Packet(2,1,0,0),true);idleBridge.Receive(new Packet(4,65,0,0),true);}
+            Check(!idleBridge.IsControlling,"late input after return is discarded without disconnect or input injection");
+        }
         var area=new System.Drawing.Rectangle(-1920,-200,3840,1280);
-        Check(!InputBridge.ShouldReturn(0,area,-1920,-1,119)&&InputBridge.ShouldReturn(0,area,-1920,-1,120),"short entry guard prevents immediate bounce then releases border");
+        Check(InputBridge.ShouldReturn(0,area,-1920,-1,0)&&InputBridge.ShouldReturn(0,area,-1920,-1,120),"outward border movement returns immediately without timed lock");
         Check(!InputBridge.ShouldReturn(0,area,-1920,1,500)&&!InputBridge.ShouldReturn(0,area,0,-1,500),"return requires outward movement at chosen border");
         Check(InputBridge.ShouldReturn(1,area,1919,1,120)&&!InputBridge.ShouldReturn(1,area,1919,-1,120),"right return and negative monitor coordinates");
         var ring=new PacketQueue(7);Packet next;bool ordered=true;
