@@ -4,11 +4,11 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.8/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.9/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.8/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.8/mouseDz-0.3.8-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.9/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.9/mouseDz-0.3.9-windows-x64.zip)
 
-**0.3.8 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
+**0.3.9 — prévia de testes.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
 
 ## Conectar
 
@@ -42,7 +42,7 @@ Requer **0.3.6 nos dois PCs**, pareamento ativo e **Compartilhar → Permitir pe
 
 É uma **cópia**: o original é preservado. Escape cancela o arraste nativo; Ctrl+Alt+F12 devolve o controle e cancela uma passagem em andamento. Soltar antes de atravessar cancela o envio. Um arquivo por vez, até **1 GB**; compacte pastas e seleções múltiplas em ZIP. Caminhos de rede e objetos virtuais de aplicativos não são aceitos nesta versão.
 
-O arquivo é verificado antes de iniciar o arraste no destino. Arquivos grandes precisam ser preparados pela rede antes de o cursor atravessar; isso pode levar tempo. O mouse continua com seu canal TLS separado, sem aguardar dados do arquivo. Envios de arquivo usam threads de prioridade menor e limite de **4 MiB/s**, além de filas limitadas. Isso reduz concorrência; não garante latência zero em redes congestionadas.
+O arquivo é verificado antes de iniciar o arraste no destino. Arquivos grandes precisam ser preparados pela rede antes de o cursor atravessar; isso pode levar tempo. O mouse continua com seu canal TLS separado, sem aguardar dados do arquivo. Envios de arquivo usam threads de prioridade menor e limite de **8 MiB/s**, além de filas limitadas. Isso reduz concorrência; não garante latência zero em redes congestionadas.
 
 O receptor prepara arquivos em `%LOCALAPPDATA%\mouseDz\drag-staging`. Cache limitado a 2 GB e 128 pastas; arquivos com mais de 24 horas são limpos ao preparar outro arraste. Cancelamentos descartam a preparação. Depois de soltar, o Windows trata a cópia e eventuais conflitos de nomes no destino. O mouseDz não executa o arquivo.
 
