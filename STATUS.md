@@ -73,3 +73,5 @@ Não use esta tabela como prova do estado atual: inspecione o PC onde estiver tr
 ## Trabalho em andamento
 
 Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar qual controla. A barra de título e o nome na lateral foram ajustados. O cenário foi verificado em loopback no notebook, com 186 verificações aprovadas. Falta testar entre computadores físicos. A release 0.3.12 está publicada e foi aberta no notebook.
+
+0.3.13: redirecionamentos HTTPS validados em cada etapa e testes com perfil temporário. A atualização automática em perfil isolado aplicou a troca de versão, reabriu o app e preservou as preferências. Publicação e instalação física pendentes.

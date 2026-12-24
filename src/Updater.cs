@@ -30,7 +30,7 @@ sealed class UpdatePackage {
     public string PlanPath, HelperPath, Version;
 }
 static class Updater {
-    public const string CurrentVersion="0.3.12";
+    public const string CurrentVersion="0.3.13";
     public const string Repository="5rs6vyg9z2-oss/mouseDz";
     const int MaxAsset=15*1024*1024;
     static int checking;
@@ -47,17 +47,50 @@ static class Updater {
         Uri uri;if(!Uri.TryCreate(a.Url,UriKind.Absolute,out uri) || uri.Scheme!="https" || uri.Host!="github.com" || !uri.IsDefaultPort || !uri.AbsolutePath.StartsWith("/"+Repository+"/releases/download/",StringComparison.Ordinal) || !uri.AbsolutePath.EndsWith("/mouseDz.exe",StringComparison.Ordinal) || uri.Query!="" || uri.Fragment!="" || uri.UserInfo!="")return false;
         return a.Digest.StartsWith("sha256:",StringComparison.Ordinal) && Identity.Valid(a.Digest.Substring(7).ToUpperInvariant());
     }
-    static byte[] Download(string url,int limit) {
-        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-        var request=(HttpWebRequest)WebRequest.Create(url);request.UserAgent="mouseDz/"+CurrentVersion;
-        request.Timeout=15000;request.ReadWriteTimeout=15000;request.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
-        using(var response=(HttpWebResponse)request.GetResponse())using(var input=response.GetResponseStream())using(var output=new MemoryStream()) {
-            if(response.ResponseUri.Scheme!="https")throw new IOException("O download não permaneceu em HTTPS.");
-            if(response.ContentLength>limit)throw new IOException("Arquivo maior que o limite permitido.");
-            byte[] buffer=new byte[8192];int read;
-            while((read=input.Read(buffer,0,buffer.Length))>0){if(output.Length+read>limit)throw new IOException("Download excedeu o limite.");output.Write(buffer,0,read);}
-            return output.ToArray();
+    internal static Uri ResolveRedirect(Uri current, string location) {
+        Uri next;
+        if (current == null || String.IsNullOrWhiteSpace(location) ||
+            !Uri.TryCreate(current, location, out next) ||
+            next.Scheme != Uri.UriSchemeHttps || !next.IsDefaultPort ||
+            !String.IsNullOrEmpty(next.UserInfo))
+            throw new IOException("Redirecionamento inseguro.");
+        return next;
+    }
+    static byte[] Download(string url, int limit) {
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        Uri current;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out current) ||
+            current.Scheme != Uri.UriSchemeHttps || !current.IsDefaultPort ||
+            !String.IsNullOrEmpty(current.UserInfo))
+            throw new IOException("URL de download invalida.");
+        for (int redirects = 0; redirects <= 5; redirects++) {
+            var request = (HttpWebRequest)WebRequest.Create(current);
+            request.UserAgent = "mouseDz/" + CurrentVersion;
+            request.Timeout = 15000;
+            request.ReadWriteTimeout = 15000;
+            request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+            request.AllowAutoRedirect = false;
+            using (var response = (HttpWebResponse)request.GetResponse()) {
+                int status = (int)response.StatusCode;
+                if (status >= 300 && status < 400) {
+                    if (redirects == 5) throw new IOException("Redirecionamentos demais.");
+                    current = ResolveRedirect(current, response.Headers[HttpResponseHeader.Location]);
+                    continue;
+                }
+                if (response.ContentLength > limit) throw new IOException("Arquivo maior que o limite permitido.");
+                using (var input = response.GetResponseStream())
+                using (var output = new MemoryStream()) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = input.Read(buffer, 0, buffer.Length)) > 0) {
+                        if (output.Length + read > limit) throw new IOException("Download excedeu o limite.");
+                        output.Write(buffer, 0, read);
+                    }
+                    return output.ToArray();
+                }
+            }
         }
+        throw new IOException("Redirecionamentos demais.");
     }
     static string Digest(byte[] data){using(var sha=SHA256.Create())return "sha256:"+BitConverter.ToString(sha.ComputeHash(data)).Replace("-","").ToLowerInvariant();}
     static T ReadJson<T>(byte[] data){using(var stream=new MemoryStream(data))return (T)new DataContractJsonSerializer(typeof(T)).ReadObject(stream);}

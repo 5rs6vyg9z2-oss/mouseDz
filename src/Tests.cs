@@ -141,6 +141,9 @@ static class Tests {
         }
     }
     public static void Run(){
+            string previousFolder = Identity.Folder;
+            string testFolder = Path.Combine(Path.GetTempPath(), "mouseDz-selftest-" + Guid.NewGuid().ToString("N"));
+            Identity.Folder = testFolder;
         try {
             Check(Identity.Valid(new string('A',64)),"pairing format");Check(!Identity.Valid("abc"),"short pairing rejected");Check(!Identity.Valid(new string('Z',64)),"nonhex rejected");
             Check(Identity.Normalize("aa:bb-cc dd")=="AABBCCDD","normalization");
@@ -173,6 +176,15 @@ static class Tests {
             asset.Digest="sha256:"+new string('a',64);asset.Size=16000000;Check(!Updater.ValidAsset(asset),"oversized update rejected");asset.Size=2000;
             Version latest;Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.1.0",Assets=new[]{asset}}},out latest)==null,"downgrade ignored");
             Check(Updater.FindRelease(new[]{new ReleaseInfo{Tag="v0.4.0",Assets=new[]{asset}},new ReleaseInfo{Tag="v0.5.0",Draft=true,Assets=new[]{asset}}},out latest)==asset && latest.ToString()=="0.4.0","newest published valid release selected");
+            var redirectBase = new Uri("https://example.com/a");
+            Check(Updater.ResolveRedirect(redirectBase, "/asset").AbsoluteUri == "https://example.com/asset", "relative HTTPS redirect");
+            Check(Updater.ResolveRedirect(redirectBase, "https://cdn.example.com/asset").Host == "cdn.example.com", "HTTPS redirect");
+            foreach (string target in new[] { "http://example.com/x", "ftp://example.com/x", "https://user@example.com/x", "https://example.com:444/x", "", null }) {
+                bool rejected = false;
+                try { Updater.ResolveRedirect(redirectBase, target); }
+                catch (IOException) { rejected = true; }
+                Check(rejected, "unsafe redirect rejected");
+            }
             Check(!Updater.InsideCache(Path.Combine(Path.GetTempPath(),"untrusted.exe")),"update paths restricted");
             Check(StartupEntry.Command(@"C:\Program Files\mouseDz\mouseDz.exe")==@"""C:\Program Files\mouseDz\mouseDz.exe"" --startup","quoted startup path");
             var targets=new Invite{Name="NOTEBOOK",Addresses=new[]{"192.168.1.20"}}.ConnectionTargets();Check(targets.Length==2 && targets[0]=="192.168.1.20" && targets[1]=="NOTEBOOK","hostname reconnect fallback");
@@ -199,6 +211,10 @@ static class Tests {
             MultipleComputers();SharingTests.Run(Check);DiscoveryTests.Run(Check);
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial, clipboard/file sharing and update policy.\r\n");
         } catch(Exception e) {File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),e.ToString());Environment.ExitCode=1;}
+            finally {
+                Identity.Folder = previousFolder;
+                try { if (Directory.Exists(testFolder)) Directory.Delete(testFolder, true); } catch { }
+            }
     }
 }
 }
