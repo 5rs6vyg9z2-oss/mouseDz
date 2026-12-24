@@ -4,9 +4,9 @@
 
 - Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
 - Branch de integração: main.
-- Última versão publicada: [v0.3.11](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.11), prévia de testes.
-- Commit funcional de referência: `319de3a` — tema Jade e navegação lateral.
-- Estado atual do código: 0.3.11, com tema Jade e navegação lateral inspirados no DZKnoob. A interface candidata passou nas 182 verificações locais com perfil isolado. O GitHub Actions aprovou o commit e os hashes dos arquivos publicados conferem. A janela 0.3.11 abriu no notebook após a instalação. Falta testar o novo visual e a conexão entre os PCs.
+- Última versão publicada: [v0.3.12](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.12), prévia de testes.
+- Commit funcional de referência: `20cc27f` — conexões simultâneas com seleção do PC controlado.
+- Estado atual do código: 0.3.12. A versão com vários PCs passou em 186 verificações locais e foi aprovada pelo GitHub Actions. Hashes dos arquivos publicados conferidos.
 - Esta atualização documental cria as instruções de colaboração e o registro compartilhado. Não altera o executável nem exige nova release.
 
 ## O que está implementado
@@ -45,7 +45,7 @@
 | Computador | Estado confirmado | O que não está confirmado |
 |---|---|---|
 | Desktop original | 0.3.7 instalada; startup, reconexão e opções de compartilhamento haviam sido confirmadas ativadas nas verificações anteriores | Instalação posterior da 0.3.8 pela atualização automática |
-| Notebook | 0.3.11 instalada, hash verificado e janela aberta | Teste manual do novo visual e da conexão entre PCs |
+| Notebook | 0.3.12 instalada, hash conferido e janela aberta | Teste com vários PCs físicos |
 | Novo computador de trabalho | Nenhuma instalação ou clonagem confirmada neste registro | Caminho local, versão, configuração e conectividade |
 
 Não use esta tabela como prova do estado atual: inspecione o PC onde estiver trabalhando. Os caminhos locais podem variar; clone o repositório numa pasta independente do DZ Island.
@@ -72,4 +72,4 @@ Não use esta tabela como prova do estado atual: inspecione o PC onde estiver tr
 
 ## Trabalho em andamento
 
-Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar qual controla. A barra de título e o nome na lateral foram ajustados. O cenário foi verificado em loopback no notebook, com 186 verificações aprovadas. Falta testar entre computadores físicos. A versão instalada e publicada continua sendo a 0.3.11 da release.
+Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar qual controla. A barra de título e o nome na lateral foram ajustados. O cenário foi verificado em loopback no notebook, com 186 verificações aprovadas. Falta testar entre computadores físicos. A release 0.3.12 está publicada e foi aberta no notebook.
