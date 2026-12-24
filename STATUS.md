@@ -1,0 +1,71 @@
+# Estado do mouseDz
+
+## Referência atual
+
+- Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
+- Branch de integração: main.
+- Última versão publicada: [v0.3.8](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.8), prévia de testes.
+- Commit funcional de referência: `0ca1f86` — aumento do teto de arquivos para 4 MiB/s.
+- Esta atualização documental cria as instruções de colaboração e o registro compartilhado. Não altera o executável nem exige nova release.
+
+## O que está implementado
+
+- Mouse e teclado entre dois PCs Windows na rede local, com passagem pela borda configurada e Ctrl+Alt+F12 para devolver o controle.
+- Pareamento inicial por convite, confirmação do receptor e TLS mútuo com certificados fixados. Identidade privada protegida por DPAPI.
+- Reconexão, IPs autenticados salvos e descoberta UDP da identidade pareada quando o endereço muda.
+- Inicialização por usuário com Windows; migração única desde 0.3.2 ativa inicialização/reconexão e respeita desativações posteriores.
+- Atualizações ao abrir e a cada 15 minutos, com HTTPS/SHA-256, aplicação quando livre, backup e preservação do pareamento.
+- Texto Unicode bidirecional, até 1 MB, com opt-in nos dois lados, marca antieco, repetição em clipboard ocupado e recuperação de notificações perdidas.
+- Arquivos pelo botão Enviar arquivo, até 1 GB, destino escolhido no receptor, blocos limitados e conferência de tamanho/sequência/SHA-256. Cancelamentos removem temporários.
+- Arraste nativo desde 0.3.6: um arquivo local por vez, faixa verde na borda, preparação verificada antes da passagem e soltura no outro PC. Volta usando o mesmo mouse do principal. Apenas cópia; original preservado.
+- Arraste requer 0.3.6 ou superior nos dois PCs e recebimento permitido. Pastas/múltiplos arquivos precisam de ZIP; caminhos de rede/objetos virtuais não são suportados.
+- Cache de arraste privado limitado a 2 GB/128 pastas, com limpeza oportunista após 24 h. Arquivos grandes podem exigir espera de preparação na borda.
+
+## Alterações recentes
+
+- 0.3.5: recuperação do clipboard ocupado, recópia do mesmo texto, cancelamento de tentativas e indicação de permissões locais/remotas.
+- 0.3.6: arraste nativo, negociação compatível com clientes antigos, preparação privada e coordenação de soltura/cancelamento. Canal do mouse separado.
+- 0.3.7 (`bf1e272`): eventos de entrada ainda em trânsito após retornar são descartados até a próxima entrada explícita, em vez de derrubar a conexão. Removida espera fixa de 120 ms na borda.
+- 0.3.8 (`0ca1f86`): teto de arquivos de 2 para 4 MiB/s; mantidas filas pequenas e prioridade menor dos trabalhadores de arquivos. Ganho efetivo na rede real ainda não medido.
+
+## Evidências confirmadas
+
+- 0.3.8: 182 verificações automáticas locais aprovadas e GitHub Actions aprovado antes da publicação.
+- Teste local com cópia de 4 MiB: 200 mensagens de controle retornaram em ordem; média 0,16 ms, p95 0,24 ms, máximo 0,98 ms. São números de transporte TLS em loopback, não de atraso visual entre máquinas físicas.
+- Na implementação 0.3.6, testes interativos locais de OLE confirmaram cópia com bytes iguais, original preservado e cancelamento. Um teste OLE sem interação ficou aguardando entrada: foi encerrado e retirado da suíte automática; teste interativo foi realizado separadamente.
+- Em observação anterior entre desktop/notebook, rede perto de 2 ms sem perda em 100 medições. O usuário inicialmente confirmou fluidez, mas depois relatou bloqueio na volta imediata; isso motivou a 0.3.7.
+- Usuário confirmou que texto de teste chegou ao notebook. Retorno com texto diferente não foi confirmado conclusivamente.
+
+## Instalação por computador — último estado conhecido
+
+| Computador | Estado confirmado | O que não está confirmado |
+|---|---|---|
+| Desktop original | 0.3.7 instalada; startup, reconexão e opções de compartilhamento haviam sido confirmadas ativadas nas verificações anteriores | Instalação posterior da 0.3.8 pela atualização automática |
+| Notebook | Pareamento e conexões reais já funcionaram; o usuário ativou Receber controle durante o diagnóstico | Versão atual, instalação da 0.3.8 e resultado completo do arraste físico |
+| Novo computador de trabalho | Nenhuma instalação ou clonagem confirmada neste registro | Caminho local, versão, configuração e conectividade |
+
+Não use esta tabela como prova do estado atual: inspecione o PC onde estiver trabalhando. Os caminhos locais podem variar; clone o repositório numa pasta independente do DZ Island.
+
+## Próximas validações
+
+1. Confirmar 0.3.8 nos dois PCs e recebimento permitido nos destinos.
+2. Testar repetidamente ida e volta do cursor, incluindo retorno imediato ao notebook após voltar ao desktop.
+3. Confirmar textos diferentes nos dois sentidos.
+4. Arrastar um arquivo pequeno nos dois sentidos; conferir cópia, original, Escape e soltura antecipada.
+5. Medir velocidade efetiva de arquivo maior e observar o cursor durante a transferência.
+6. Corrigir qualquer falha física encontrada antes de declarar esses fluxos totalmente validados. Não interpretar os testes locais como confirmação entre os aparelhos reais.
+
+## Mapa do código
+
+- Program.cs / Interface.cs: fluxo e interface.
+- InputBridge.cs / PacketQueue.cs: hooks, bordas e fila fixa de entrada.
+- Pairing.cs / PeerDiscovery.cs: preferências, convites e descoberta.
+- StartupEntry.cs / Updater.cs / UpdatePolling.cs: inicialização e atualização.
+- SharingProtocol.cs / SharingLink.cs / SharingSession.cs: transporte e transferência.
+- SharingUI.cs / ClipboardAccess.cs: clipboard e opções.
+- NativeDrag.cs / DragProtocol.cs: arraste, preparação e coordenação.
+- Tests.cs / SharingTests.cs / DiscoveryTests.cs: suíte automática.
+
+## Trabalho em andamento
+
+Nenhuma alteração funcional aberta neste registro. Próxima etapa: validar os dois aparelhos reais conforme a lista acima. Cada agente deve registrar aqui sua branch e o andamento ao assumir uma tarefa, e atualizar este arquivo ao concluir. Ler AGENTS.md antes de alterar o projeto.
