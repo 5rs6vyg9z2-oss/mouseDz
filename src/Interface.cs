@@ -17,14 +17,15 @@ sealed partial class MainForm {
     readonly Button[] navigation={new ThemedButton(),new ThemedButton(),new ThemedButton(),new ThemedButton()};
     int clipboardAttempts;
     void BuildInterface(){
-        Text="mouseDz · 0.3.8";AutoScaleMode=AutoScaleMode.Dpi;KeyPreview=true;
+        DoubleBuffered=true;
+        Text="mouseDz · "+Updater.CurrentVersion;AutoScaleMode=AutoScaleMode.Dpi;KeyPreview=true;
         ClientSize=new Size(900,Math.Max(560,Math.Min(740,Screen.PrimaryScreen.WorkingArea.Height-110)));MinimumSize=new Size(790,630);
         StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);BackColor=Theme.Background;ForeColor=Theme.Text;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(24,16,24,16),BackColor=Theme.Background};
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.Absolute,78));root.RowStyles.Add(new RowStyle(SizeType.Absolute,54));root.RowStyles.Add(new RowStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         var header=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty};header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,110));
         var brand=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Margin=Padding.Empty};brand.Controls.Add(TextLabel("mouseDz",25,true,Theme.Text));brand.Controls.Add(TextLabel("Um mouse. Seus computadores.",10,false,Theme.Muted));header.Controls.Add(brand);
-        var version=TextLabel("0.3.8  /  PRÉVIA",9,true,Theme.Violet);version.Anchor=AnchorStyles.Right|AnchorStyles.Top;version.Margin=new Padding(0,13,0,0);header.Controls.Add(version);root.Controls.Add(header,0,0);
+        var version=TextLabel(Updater.CurrentVersion+"  /  PRÉVIA",9,true,Theme.Violet);version.Anchor=AnchorStyles.Right|AnchorStyles.Top;version.Margin=new Padding(0,13,0,0);header.Controls.Add(version);root.Controls.Add(header,0,0);
         var nav=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=4,RowCount=1,Margin=new Padding(0,0,0,8)};
         nav.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         string[] titles={"Controlar outro PC","Receber controle","Preferências","Compartilhar"};
@@ -69,6 +70,20 @@ sealed partial class MainForm {
         var checkUpdate=new ThemedButton{Text="Buscar atualizações"};StyleButton(checkUpdate,false);checkUpdate.Click+=(s,e)=>CheckUpdates();p.Controls.Add(Actions(checkUpdate));updateStatus.AutoSize=true;updateStatus.MaximumSize=new Size(740,0);updateStatus.ForeColor=Theme.Muted;updateStatus.Margin=new Padding(0,4,0,18);p.Controls.Add(updateStatus);
         var forget=new ThemedButton{Text="Esquecer computadores autorizados"};StyleButton(forget,false);forget.ForeColor=Theme.Violet;p.Controls.Add(Actions(forget));forget.Click+=(s,e)=>{if(MessageBox.Show(this,"Desconectar e remover os computadores lembrados? Novos acessos precisarão de autorização.","mouseDz",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){Stop();preferences.TrustedFingerprints.Clear();preferences.LastInvite="";invitation.Clear();automatic.Checked=false;SavePreferences();SetStatus("Autorizações removidas.");}};
     }
-    void ShowPage(int index){if(index!=0){clipboardGeneration++;clipboardTimer.Stop();}for(int i=0;i<pages.Length;i++){pages[i].Visible=i==index;navigation[i].ForeColor=i==index?Theme.Green:Theme.Muted;navigation[i].BackColor=i==index?Theme.Surface:Theme.Background;navigation[i].FlatAppearance.BorderColor=i==index?Theme.Green:Theme.Border;}pages[index].BringToFront();}
+    void ShowPage(int index){
+        if(index!=0){clipboardGeneration++;clipboardTimer.Stop();}
+        var body=pages[index].Parent;
+        body.SuspendLayout();
+        try {
+            for(int i=0;i<pages.Length;i++){
+                bool selected=i==index;
+                pages[i].Visible=selected;
+                navigation[i].ForeColor=selected?Theme.Green:Theme.Muted;
+                navigation[i].BackColor=selected?Theme.Surface:Theme.Background;
+                navigation[i].FlatAppearance.BorderColor=selected?Theme.Green:Theme.Border;
+            }
+            pages[index].BringToFront();
+        } finally {body.ResumeLayout();}
+    }
 }
 }

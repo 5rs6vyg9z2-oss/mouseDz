@@ -26,7 +26,16 @@ sealed partial class MainForm {
  [DllImport("user32.dll")]static extern uint GetClipboardSequenceNumber();
  [DllImport("user32.dll")]static extern bool AddClipboardFormatListener(IntPtr window);
  [DllImport("user32.dll")]static extern bool RemoveClipboardFormatListener(IntPtr window);
- protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);clipboardRegistered=AddClipboardFormatListener(Handle);}
+ const int DwmWindowCornerPreference=33;
+ const int DwmRoundCorners=2;
+ [DllImport("dwmapi.dll")]
+ static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
+ protected override void OnHandleCreated(EventArgs e){
+  base.OnHandleCreated(e);
+  clipboardRegistered=AddClipboardFormatListener(Handle);
+  int corners=DwmRoundCorners;
+  DwmSetWindowAttribute(Handle,DwmWindowCornerPreference,ref corners,sizeof(int));
+ }
  protected override void OnHandleDestroyed(EventArgs e){if(clipboardRegistered)RemoveClipboardFormatListener(Handle);clipboardRegistered=false;base.OnHandleDestroyed(e);}
  protected override void WndProc(ref Message m){if(m.Msg==0x031D && !closing && shareClipboardTimer!=null)ObserveClipboard();base.WndProc(ref m);}
  void ObserveClipboard(){uint sequence=GetClipboardSequenceNumber();if(sequence==observedClipboardSequence)return;observedClipboardSequence=sequence;if(shareText.Checked){clipboardReadRequested=true;QueueClipboardRead();}}
