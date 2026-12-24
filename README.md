@@ -4,11 +4,11 @@ Mouse, teclado, texto copiado e arquivos entre dois computadores Windows na rede
 
 ## Download
 
-[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.11/mouseDz.exe)
+[![Baixar mouseDz.exe](https://img.shields.io/badge/Baixar-mouseDz.exe-139eaf?style=for-the-badge&logo=windows)](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.12/mouseDz.exe)
 
-**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.11/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.11/mouseDz-0.3.11-windows-x64.zip)
+**[Baixar executável Windows x64](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.12/mouseDz.exe)** · [ZIP com instruções](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/download/v0.3.12/mouseDz-0.3.12-windows-x64.zip)
 
-**0.3.11 — prévia com tema Jade e navegação lateral.** Instale nos dois PCs para usar texto e arquivos. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
+**0.3.12 — prévia com suporte a vários PCs.** No PC que controla, cole um novo convite e clique em **Conectar outro PC**. Use a lista para escolher qual controlar e compartilhar. A 0.1.0 precisa de atualização manual uma vez; desde a 0.2.0, o programa verifica releases ao abrir.
 
 ## Conectar
 

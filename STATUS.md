@@ -72,4 +72,4 @@ Não use esta tabela como prova do estado atual: inspecione o PC onde estiver tr
 
 ## Trabalho em andamento
 
-Nenhuma alteração funcional aberta neste registro. Próxima etapa: validar os dois aparelhos reais conforme a lista acima. Cada agente deve registrar aqui sua branch e o andamento ao assumir uma tarefa, e atualizar este arquivo ao concluir. Ler AGENTS.md antes de alterar o projeto.
+Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar qual controla. A barra de título e o nome na lateral foram ajustados. O cenário foi verificado em loopback no notebook, com 186 verificações aprovadas. Falta testar entre computadores físicos. A versão instalada e publicada continua sendo a 0.3.11 da release.

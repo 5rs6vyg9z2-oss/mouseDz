@@ -18,12 +18,38 @@ static class Theme {
 sealed class ThemedButton:Button {
     protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);if(!Enabled){using(var fill=new SolidBrush(Color.FromArgb(28,35,31)))e.Graphics.FillRectangle(fill,ClientRectangle);using(var border=new Pen(Theme.Border))e.Graphics.DrawRectangle(border,0,0,Width-1,Height-1);TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Theme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);}}
 }
-sealed class SmoothPanel:Panel {public SmoothPanel(){DoubleBuffered=true;ResizeRedraw=true;}}
+sealed class SmoothPanel : Panel {
+    readonly int cornerRadius;
+
+    public SmoothPanel() : this(0) { }
+
+    public SmoothPanel(int cornerRadius) {
+        this.cornerRadius = cornerRadius;
+        DoubleBuffered = true;
+        ResizeRedraw = true;
+    }
+
+    protected override void OnResize(EventArgs e) {
+        base.OnResize(e);
+        int diameter = Math.Min(cornerRadius * 2 * DeviceDpi / 96, Math.Min(Width, Height));
+        if (diameter <= 0) return;
+        using (var path = new System.Drawing.Drawing2D.GraphicsPath()) {
+            path.AddArc(0, 0, diameter, diameter, 180, 90);
+            path.AddArc(Width - diameter, 0, diameter, diameter, 270, 90);
+            path.AddArc(Width - diameter, Height - diameter, diameter, diameter, 0, 90);
+            path.AddArc(0, Height - diameter, diameter, diameter, 90, 90);
+            path.CloseFigure();
+            Region = new Region(path);
+        }
+    }
+}
 sealed partial class MainForm {
     readonly Label invitationHint=new Label(),receiverSummary=new Label();
+    readonly Label connectedLabel = new Label { AutoSize = true };
+    readonly ComboBox connectedComputers = new ComboBox();
     readonly ToolTip tooltips=new ToolTip();
     readonly System.Windows.Forms.Timer validationTimer=new System.Windows.Forms.Timer(),clipboardTimer=new System.Windows.Forms.Timer();
-    readonly SmoothPanel[] pages={new SmoothPanel(),new SmoothPanel(),new SmoothPanel(),new SmoothPanel()};
+    readonly SmoothPanel[] pages={new SmoothPanel(14),new SmoothPanel(14),new SmoothPanel(14),new SmoothPanel(14)};
     readonly Button[] navigation={new ThemedButton(),new ThemedButton(),new ThemedButton(),new ThemedButton()};
     int clipboardAttempts;
     void BuildInterface(){
@@ -81,7 +107,7 @@ sealed partial class MainForm {
             Padding = new Padding(16, 24, 16, 16), BackColor = Theme.Sidebar
         };
         sidebar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        var brand = TextLabel("mouseDz", 24, true, Theme.Text);
+        var brand = TextLabel("mouseDz", 18, true, Theme.Text);
         brand.Margin = new Padding(4, 0, 0, 24);
         sidebar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         sidebar.Controls.Add(brand, 0, 0);
@@ -136,16 +162,30 @@ sealed partial class MainForm {
     Label Paragraph(string text){var label=TextLabel(text,10,false,Theme.Muted);label.MaximumSize=new Size(740,0);label.Margin=new Padding(0,8,0,16);return label;}
     FlowLayoutPanel Actions(params Button[] buttons){var row=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,Margin=new Padding(0,8,0,0),WrapContents=true};foreach(var button in buttons)row.Controls.Add(button);return row;}
     void BuildControlPage(){
-        var p=CardLayout(pages[0]);p.Controls.Add(TextLabel("Controle outro computador",19,true,Theme.Text));p.Controls.Add(Paragraph("Use o convite gerado no outro PC. Você pode colar o texto ou abrir o arquivo .mouseDz."));
-        var label=TextLabel("CONVITE DO OUTRO COMPUTADOR",9,true,Theme.Violet);label.Margin=new Padding(0,0,0,8);p.Controls.Add(label);
-        var border=new SmoothPanel{Height=112,Dock=DockStyle.Fill,Padding=new Padding(12),BackColor=Theme.Input,Margin=Padding.Empty};border.Paint+=(s,e)=>{using(var pen=new Pen(invitation.ContainsFocus?Theme.Green:Theme.Border))e.Graphics.DrawRectangle(pen,0,0,border.Width-1,border.Height-1);};
+        var p=CardLayout(pages[0]);p.Controls.Add(TextLabel("Conectar a outro PC",19,true,Theme.Text));p.Controls.Add(Paragraph("No outro PC, abra Receber controle e copie o convite. Depois, cole aqui."));
+        connectedLabel.ForeColor = Theme.Green;
+        connectedLabel.Margin = new Padding(0, 0, 0, 6);
+        connectedLabel.Visible = false;
+        p.Controls.Add(connectedLabel);
+        connectedComputers.DropDownStyle = ComboBoxStyle.DropDownList;
+        connectedComputers.FlatStyle = FlatStyle.Flat;
+        connectedComputers.AccessibleName = "PC selecionado para controlar";
+        connectedComputers.BackColor = Theme.Input;
+        connectedComputers.ForeColor = Theme.Text;
+        connectedComputers.Width = 230;
+        connectedComputers.Margin = new Padding(0, 0, 0, 16);
+        connectedComputers.Visible = false;
+        connectedComputers.SelectionChangeCommitted += (sender, args) => SelectComputer();
+        p.Controls.Add(connectedComputers);
+        var label=TextLabel("Convite do outro PC",10,true,Theme.Text);label.Margin=new Padding(0,0,0,8);p.Controls.Add(label);
+        var border=new SmoothPanel(8){Height=76,Dock=DockStyle.Fill,Padding=new Padding(12),BackColor=Theme.Input,Margin=Padding.Empty};
         invitation.Multiline=true;invitation.AcceptsReturn=false;invitation.ScrollBars=ScrollBars.Vertical;invitation.BorderStyle=BorderStyle.None;invitation.BackColor=Theme.Input;invitation.ForeColor=Theme.Green;invitation.Font=new Font("Consolas",10);invitation.Dock=DockStyle.Fill;invitation.MaxLength=8192;invitation.ShortcutsEnabled=true;invitation.AccessibleName="Convite do outro computador";invitation.AccessibleDescription="Cole aqui o texto completo, começando com mouseDz://";invitation.Text=preferences.LastInvite??"";invitation.Enter+=(s,e)=>border.Invalidate();invitation.Leave+=(s,e)=>border.Invalidate();border.Controls.Add(invitation);p.Controls.Add(border);
         invitationHint.AutoSize=true;invitationHint.MaximumSize=new Size(740,0);invitationHint.Margin=new Padding(0,8,0,8);p.Controls.Add(invitationHint);
         paste.Text="Colar convite";StyleButton(paste,false);paste.ForeColor=Theme.Violet;paste.FlatAppearance.BorderColor=Theme.Violet;importInvite.Text="Abrir arquivo…";StyleButton(importInvite,false);p.Controls.Add(Actions(paste,importInvite));
-        var position=TextLabel("POSIÇÃO DO OUTRO PC",9,true,Theme.Muted);position.Margin=new Padding(0,14,0,8);p.Controls.Add(position);
+        var position=TextLabel("Onde fica a tela do outro PC?",10,true,Theme.Text);position.Margin=new Padding(0,14,0,8);p.Controls.Add(position);
         side.DropDownStyle=ComboBoxStyle.DropDownList;side.Items.AddRange(new object[]{"À direita deste PC","À esquerda deste PC"});side.SelectedIndex=preferences.Edge;side.FlatStyle=FlatStyle.Flat;side.BackColor=Theme.Input;side.ForeColor=Theme.Text;side.Width=230;side.Margin=new Padding(0,8,14,8);
-        connect.Text="Conectar";StyleButton(connect,true);stop.Text="Desconectar";StyleButton(stop,false);var row=Actions(connect,stop);row.Controls.Add(side);p.Controls.Add(row);
-        p.Controls.Add(Paragraph("Copiar em um PC não transfere o texto ao outro. Envie o convite por mensagem ou use um arquivo."));
+        p.Controls.Add(side);
+        connect.Text="Conectar";StyleButton(connect,true);stop.Text="Desconectar";StyleButton(stop,false);p.Controls.Add(Actions(connect,stop));
         tooltips.SetToolTip(paste,"Cola texto, um convite em mensagem ou um arquivo .mouseDz copiado do Explorador.");
     }
     void BuildReceivePage(){

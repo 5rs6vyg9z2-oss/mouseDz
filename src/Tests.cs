@@ -29,6 +29,56 @@ static class Tests {
             }
         }
     }
+    static Connection ConnectTestComputer(MainForm form, X509Certificate2 serverCert, string name, int edge) {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try {
+            var outgoing = new TcpClient();
+            outgoing.Connect((IPEndPoint)listener.LocalEndpoint);
+            var formCert = (X509Certificate2)typeof(MainForm).GetField("cert",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(form);
+            string clientPin = Identity.Fingerprint(formCert);
+            var server = new Connection(listener.AcceptTcpClient(), serverCert, "", true,
+                remote => Identity.Matches(remote, clientPin));
+            var invite = new Invite { Name = name, Fingerprint = Identity.Fingerprint(serverCert), Addresses = new[] { "127.0.0.1" } };
+            typeof(MainForm).GetMethod("AttachComputer", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).Invoke(form, new object[] { outgoing, invite, edge, 0 });
+            server.Start();
+            return server;
+        } finally { listener.Stop(); }
+    }
+    static bool WaitForUi(Func<bool> condition) {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!condition() && clock.ElapsedMilliseconds < 8000) {
+            System.Windows.Forms.Application.DoEvents();
+            Thread.Sleep(10);
+        }
+        return condition();
+    }
+    static void MultipleComputers() {
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        using (var form = new MainForm())
+        using (var firstCert = Certificate())
+        using (var secondCert = Certificate()) {
+            var handle = form.Handle;
+            var list = (System.Windows.Forms.ComboBox)typeof(MainForm).GetField("connectedComputers", flags).GetValue(form);
+            using (var first = ConnectTestComputer(form, firstCert, "PC-A", 0)) {
+                Check(WaitForUi(() => list.Items.Count == 1), "first computer authenticated");
+                using (var second = ConnectTestComputer(form, secondCert, "PC-B", 1)) {
+                    Check(WaitForUi(() => list.Items.Count == 2) && list.SelectedIndex == 0,
+                        "second computer stays connected alongside the first");
+                    list.SelectedIndex = 1;
+                    typeof(MainForm).GetMethod("SelectComputer", flags).Invoke(form, null);
+                    var selected = (Connection)typeof(MainForm).GetField("session", flags).GetValue(form);
+                    Check(selected.PeerFingerprint == Identity.Fingerprint(secondCert) && list.Items.Count == 2,
+                        "selecting another computer preserves both connections");
+                    second.Dispose();
+                    Check(WaitForUi(() => list.Items.Count == 1) && list.SelectedIndex == 0,
+                        "selection falls back to the connected computer after a disconnect");
+                }
+            }
+        }
+    }
     sealed class FragmentedStream:MemoryStream {public override int Read(byte[] b,int o,int c){return base.Read(b,o,Math.Min(3,c));}}
     sealed class CountingStream:MemoryStream {public int Calls;public override void Write(byte[] b,int o,int c){Calls++;base.Write(b,o,c);}public override void WriteByte(byte b){Calls++;base.WriteByte(b);}}
     static void QueueAndReconnect(){
@@ -146,7 +196,7 @@ static class Tests {
                 typeof(MainForm).GetMethod("ApplyInvitation",flags).Invoke(form,new object[]{incoming.Encode()});
                 Check(((System.Windows.Forms.Button)typeof(MainForm).GetField("connect",flags).GetValue(form)).Enabled,"valid pasted invitation enables connect");
             }
-            SharingTests.Run(Check);DiscoveryTests.Run(Check);
+            MultipleComputers();SharingTests.Run(Check);DiscoveryTests.Run(Check);
             File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"PASS: "+checks+" checks, including invitation parsing, TLS loopback, mutual identity verification, first-access approval/denial, clipboard/file sharing and update policy.\r\n");
         } catch(Exception e) {File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),e.ToString());Environment.ExitCode=1;}
     }

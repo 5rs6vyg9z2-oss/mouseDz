@@ -27,14 +27,24 @@ sealed partial class MainForm {
  [DllImport("user32.dll")]static extern bool AddClipboardFormatListener(IntPtr window);
  [DllImport("user32.dll")]static extern bool RemoveClipboardFormatListener(IntPtr window);
  const int DwmWindowCornerPreference=33;
+ const int DwmWindowBorderColor=34;
  const int DwmRoundCorners=2;
  [DllImport("dwmapi.dll")]
  static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
  protected override void OnHandleCreated(EventArgs e){
   base.OnHandleCreated(e);
   clipboardRegistered=AddClipboardFormatListener(Handle);
+  int darkTitle=1;
+  if(DwmSetWindowAttribute(Handle,20,ref darkTitle,sizeof(int))!=0)
+   DwmSetWindowAttribute(Handle,19,ref darkTitle,sizeof(int));
+  int caption=System.Drawing.ColorTranslator.ToWin32(Theme.Sidebar);
+  int captionText=System.Drawing.ColorTranslator.ToWin32(Theme.Text);
+  DwmSetWindowAttribute(Handle,35,ref caption,sizeof(int));
+  DwmSetWindowAttribute(Handle,36,ref captionText,sizeof(int));
   int corners=DwmRoundCorners;
   DwmSetWindowAttribute(Handle,DwmWindowCornerPreference,ref corners,sizeof(int));
+  int border=System.Drawing.ColorTranslator.ToWin32(Theme.Border);
+  DwmSetWindowAttribute(Handle,DwmWindowBorderColor,ref border,sizeof(int));
  }
  protected override void OnHandleDestroyed(EventArgs e){if(clipboardRegistered)RemoveClipboardFormatListener(Handle);clipboardRegistered=false;base.OnHandleDestroyed(e);}
  protected override void WndProc(ref Message m){if(m.Msg==0x031D && !closing && shareClipboardTimer!=null)ObserveClipboard();base.WndProc(ref m);}
