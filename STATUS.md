@@ -4,9 +4,9 @@
 
 - Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
 - Branch de integração: main.
-- Última versão publicada: [v0.3.10](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.10), prévia de testes.
-- Commit funcional de referência: `0b177d9` — ajustes da janela e cantos arredondados, integrado do outro computador.
-- Estado atual do código: 0.3.11, com tema Jade e navegação lateral inspirados no DZKnoob. A interface candidata passou nas 182 verificações locais com perfil isolado. A publicação do executável depende do CI e da conferência dos hashes.
+- Última versão publicada: [v0.3.11](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.11), prévia de testes.
+- Commit funcional de referência: `319de3a` — tema Jade e navegação lateral.
+- Estado atual do código: 0.3.11, com tema Jade e navegação lateral inspirados no DZKnoob. A interface candidata passou nas 182 verificações locais com perfil isolado. O GitHub Actions aprovou o commit e os hashes dos arquivos publicados conferem. A janela 0.3.11 abriu no notebook após a instalação. Falta testar o novo visual e a conexão entre os PCs.
 - Esta atualização documental cria as instruções de colaboração e o registro compartilhado. Não altera o executável nem exige nova release.
 
 ## O que está implementado
@@ -45,7 +45,7 @@
 | Computador | Estado confirmado | O que não está confirmado |
 |---|---|---|
 | Desktop original | 0.3.7 instalada; startup, reconexão e opções de compartilhamento haviam sido confirmadas ativadas nas verificações anteriores | Instalação posterior da 0.3.8 pela atualização automática |
-| Notebook | Pareamento e conexões reais já funcionaram; o usuário ativou Receber controle durante o diagnóstico | Versão atual, instalação da 0.3.8 e resultado completo do arraste físico |
+| Notebook | 0.3.11 instalada, hash verificado e janela aberta | Teste manual do novo visual e da conexão entre PCs |
 | Novo computador de trabalho | Nenhuma instalação ou clonagem confirmada neste registro | Caminho local, versão, configuração e conectividade |
 
 Não use esta tabela como prova do estado atual: inspecione o PC onde estiver trabalhando. Os caminhos locais podem variar; clone o repositório numa pasta independente do DZ Island.
