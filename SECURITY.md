@@ -1,6 +1,6 @@
 # Security
 
-mouseDz 0.3.7 is a testing preview, not an independently audited remote-control product.
+mouseDz 0.3.8 is a testing preview, not an independently audited remote-control product.
 
 Use a private trusted network. Share invitations through a trusted channel. The invitation pins the receiver certificate; the receiver explicitly approves the controller certificate on first access. Remembered controllers may reconnect while receiving is active. Forget authorized computers revokes trust.
 
@@ -20,4 +20,4 @@ Version 0.3.2 performs a one-time per-user startup/reconnect migration on first 
 
 Native cross-PC drag (0.3.6) is negotiated before extension messages are sent. Four identical initial CAPS frames advertise support using the existing idempotent CAPS format; older peers keep their ordinary text/file channel. A drag offer from a negotiated peer may be staged automatically only while file receiving is enabled. Metadata carries a transfer ID, edge, normalized Y and input-owner flag, never a destination path. Only the single matching verified staged file can start native OLE drag. Copies are allowed; moving/deleting the source is not.
 
-Staging is bounded to 1 GB per file, 2 GB total and 128 generated directories under the current user profile. Files older than 24 hours are removed opportunistically at the next preparation. Cleanup ignores reparse directories and cannot delete outside this cache. Canceled staging is discarded. Successful staging is retained for target applications that may finish reading after the OLE call. Native target applications and Windows handle the final drop/copy; mouseDz does not execute received files. File streaming is capped at 2 MiB/s and uses lower priority workers, while mouse/keyboard remain on their independent authenticated channel. Updates wait for preparation and native drag to finish.
+Staging is bounded to 1 GB per file, 2 GB total and 128 generated directories under the current user profile. Files older than 24 hours are removed opportunistically at the next preparation. Cleanup ignores reparse directories and cannot delete outside this cache. Canceled staging is discarded. Successful staging is retained for target applications that may finish reading after the OLE call. Native target applications and Windows handle the final drop/copy; mouseDz does not execute received files. File streaming is capped at 4 MiB/s and uses lower priority workers, while mouse/keyboard remain on their independent authenticated channel. Updates wait for preparation and native drag to finish.
