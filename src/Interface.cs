@@ -3,7 +3,17 @@ using System.Drawing;
 using System.Windows.Forms;
 namespace MouseDz {
 static class Theme {
-    public static readonly Color Background=Color.FromArgb(8,12,11),Surface=Color.FromArgb(17,24,22),Input=Color.FromArgb(10,16,14),Border=Color.FromArgb(43,58,51),Text=Color.FromArgb(240,246,242),Muted=Color.FromArgb(164,181,171),Green=Color.FromArgb(113,231,154),Violet=Color.FromArgb(177,151,255),Error=Color.FromArgb(255,153,153);
+    public static readonly Color Background = Color.FromArgb(16, 20, 22);
+    public static readonly Color Sidebar = Color.FromArgb(16, 16, 16);
+    public static readonly Color Surface = Color.FromArgb(26, 31, 33);
+    public static readonly Color Input = Color.FromArgb(19, 23, 25);
+    public static readonly Color Border = Color.FromArgb(52, 63, 65);
+    public static readonly Color Text = Color.FromArgb(241, 245, 243);
+    public static readonly Color Muted = Color.FromArgb(168, 182, 178);
+    public static readonly Color Green = Color.FromArgb(85, 201, 149);
+    public static readonly Color Selected = Color.FromArgb(29, 53, 46);
+    public static readonly Color Violet = Color.FromArgb(187, 161, 227);
+    public static readonly Color Error = Color.FromArgb(255, 153, 153);
 }
 sealed class ThemedButton:Button {
     protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);if(!Enabled){using(var fill=new SolidBrush(Color.FromArgb(28,35,31)))e.Graphics.FillRectangle(fill,ClientRectangle);using(var border=new Pen(Theme.Border))e.Graphics.DrawRectangle(border,0,0,Width-1,Height-1);TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Theme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);}}
@@ -21,24 +31,108 @@ sealed partial class MainForm {
         Text="mouseDz · "+Updater.CurrentVersion;AutoScaleMode=AutoScaleMode.Dpi;KeyPreview=true;
         ClientSize=new Size(900,Math.Max(560,Math.Min(740,Screen.PrimaryScreen.WorkingArea.Height-110)));MinimumSize=new Size(790,630);
         StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);BackColor=Theme.Background;ForeColor=Theme.Text;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(24,16,24,16),BackColor=Theme.Background};
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.Absolute,78));root.RowStyles.Add(new RowStyle(SizeType.Absolute,54));root.RowStyles.Add(new RowStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        var header=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty};header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,110));
-        var brand=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Margin=Padding.Empty};brand.Controls.Add(TextLabel("mouseDz",25,true,Theme.Text));brand.Controls.Add(TextLabel("Um mouse. Seus computadores.",10,false,Theme.Muted));header.Controls.Add(brand);
-        var version=TextLabel(Updater.CurrentVersion+"  /  PRÉVIA",9,true,Theme.Violet);version.Anchor=AnchorStyles.Right|AnchorStyles.Top;version.Margin=new Padding(0,13,0,0);header.Controls.Add(version);root.Controls.Add(header,0,0);
-        var nav=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=4,RowCount=1,Margin=new Padding(0,0,0,8)};
-        nav.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-        string[] titles={"Controlar outro PC","Receber controle","Preferências","Compartilhar"};
-        for(int i=0;i<4;i++){int index=i;nav.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,25));navigation[i].Text=titles[i];StyleButton(navigation[i],false);navigation[i].AutoSize=false;navigation[i].MinimumSize=Size.Empty;navigation[i].Padding=Padding.Empty;navigation[i].Margin=new Padding(0,0,8,0);navigation[i].Dock=DockStyle.Fill;navigation[i].Click+=(s,e)=>ShowPage(index);nav.Controls.Add(navigation[i],i,0);}root.Controls.Add(nav,0,1);
-        var body=new SmoothPanel{Dock=DockStyle.Fill,Margin=Padding.Empty,BackColor=Theme.Background};for(int i=0;i<pages.Length;i++){pages[i].Dock=DockStyle.Fill;pages[i].BackColor=Theme.Surface;pages[i].AutoScroll=true;pages[i].Padding=new Padding(20);body.Controls.Add(pages[i]);}root.Controls.Add(body,0,2);
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 218));
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.Controls.Add(BuildSidebar(), 0, 0);
+
+        var content = new TableLayoutPanel {
+            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2,
+            Margin = Padding.Empty, Padding = new Padding(20), BackColor = Theme.Background
+        };
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var body = new SmoothPanel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        foreach (var page in pages) {
+            page.Dock = DockStyle.Fill;
+            page.BackColor = Theme.Surface;
+            page.AutoScroll = true;
+            page.Padding = new Padding(20);
+            body.Controls.Add(page);
+        }
+        content.Controls.Add(body, 0, 0);
         BuildControlPage();BuildReceivePage();BuildSettingsPage();BuildSharingPage();
-        var footer=new TableLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,ColumnCount=1,Margin=new Padding(0,14,0,0),Padding=new Padding(14,10,14,10),BackColor=Theme.Surface};footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.Controls.Add(TextLabel("CONEXÃO",8,true,Theme.Green));status.Text="Pronto. Cole um convite ou gere um para receber controle.";status.Dock=DockStyle.Fill;status.AutoSize=true;status.MaximumSize=new Size(780,0);status.ForeColor=Theme.Text;status.Margin=new Padding(0,5,0,3);footer.Controls.Add(status);footer.Controls.Add(TextLabel("Ctrl + Alt + F12  ·  voltar ao controle local",9,false,Theme.Muted));root.Controls.Add(footer,0,3);Controls.Add(root);
+        var footer = new TableLayoutPanel {
+            Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1,
+            Margin = new Padding(0, 12, 0, 0), Padding = new Padding(16, 10, 16, 10),
+            BackColor = Theme.Surface
+        };
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        footer.Controls.Add(TextLabel("Conexão", 9, true, Theme.Green));
+        status.Text = "Pronto. Cole um convite ou gere um para receber controle.";
+        status.Dock = DockStyle.Fill;
+        status.AutoSize = true;
+        status.MaximumSize = new Size(490, 0);
+        status.ForeColor = Theme.Text;
+        status.Margin = new Padding(0, 5, 0, 3);
+        footer.Controls.Add(status);
+        footer.Controls.Add(TextLabel("Ctrl + Alt + F12  ·  voltar ao controle local", 9, false, Theme.Muted));
+        content.Controls.Add(footer, 0, 1);
+        root.Controls.Add(content, 1, 0);
+        Controls.Add(root);
         validationTimer.Interval=180;validationTimer.Tick+=(s,e)=>ValidateInvitation();clipboardTimer.Interval=100;clipboardTimer.Tick+=(s,e)=>{clipboardTimer.Stop();ReadClipboard();};
         ShowPage(preferences.ReceiveMode?1:0);ValidateInvitation();
     }
+    TableLayoutPanel BuildSidebar() {
+        var sidebar = new TableLayoutPanel {
+            Dock = DockStyle.Fill, ColumnCount = 1, Margin = Padding.Empty,
+            Padding = new Padding(16, 24, 16, 16), BackColor = Theme.Sidebar
+        };
+        sidebar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        var brand = TextLabel("mouseDz", 24, true, Theme.Text);
+        brand.Margin = new Padding(4, 0, 0, 24);
+        sidebar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        sidebar.Controls.Add(brand, 0, 0);
+
+        string[] titles = { "Controlar outro PC", "Receber controle", "Preferências", "Compartilhar" };
+        for (int i = 0; i < navigation.Length; i++) {
+            int index = i;
+            var button = navigation[i];
+            button.Text = titles[i];
+            StyleButton(button, false);
+            button.AutoSize = false;
+            button.MinimumSize = Size.Empty;
+            button.Dock = DockStyle.Fill;
+            button.Padding = new Padding(12, 0, 6, 0);
+            button.Margin = new Padding(0, 0, 0, 6);
+            button.TextAlign = ContentAlignment.MiddleLeft;
+            button.Click += (sender, args) => ShowPage(index);
+            sidebar.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+            sidebar.Controls.Add(button, 0, i + 1);
+        }
+
+        int spacerRow = navigation.Length + 1;
+        sidebar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        sidebar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var version = TextLabel(Updater.CurrentVersion + " · Prévia", 9, false, Theme.Muted);
+        version.Margin = new Padding(4, 0, 0, 0);
+        sidebar.Controls.Add(version, 0, spacerRow + 1);
+        return sidebar;
+    }
     Label TextLabel(string text,float size,bool bold,Color color){return new Label{Text=text,AutoSize=true,ForeColor=color,Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),Margin=Padding.Empty};}
     void StyleButton(Button button,bool primary){button.AutoSize=true;button.MinimumSize=new Size(110,40);button.FlatStyle=FlatStyle.Flat;button.FlatAppearance.BorderSize=1;button.FlatAppearance.BorderColor=primary?Theme.Green:Theme.Border;button.BackColor=primary?Theme.Green:Theme.Surface;button.ForeColor=primary?Theme.Background:Theme.Text;button.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(143,245,177):Color.FromArgb(39,45,43);button.FlatAppearance.MouseDownBackColor=primary?Color.FromArgb(87,200,128):Color.FromArgb(58,48,79);button.Padding=new Padding(12,6,12,6);button.Cursor=Cursors.Hand;button.Margin=new Padding(0,0,10,8);}
-    TableLayoutPanel CardLayout(SmoothPanel page){var p=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,ColumnCount=1,Margin=Padding.Empty};p.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));page.Controls.Add(p);return p;}
+    TableLayoutPanel CardLayout(SmoothPanel page) {
+        var card = new TableLayoutPanel {
+            Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1, Margin = Padding.Empty
+        };
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.Controls.Add(card);
+        card.ClientSizeChanged += (sender, args) => {
+            if (card.ClientSize.Width <= 0) return;
+            card.SuspendLayout();
+            try {
+                foreach (Control control in card.Controls) {
+                    if (control is Label && control.MaximumSize.Width > 0) {
+                        control.MaximumSize = new Size(
+                            Math.Max(1, card.ClientSize.Width - control.Margin.Horizontal), 0);
+                    }
+                }
+            } finally { card.ResumeLayout(); }
+        };
+        return card;
+    }
     Label Paragraph(string text){var label=TextLabel(text,10,false,Theme.Muted);label.MaximumSize=new Size(740,0);label.Margin=new Padding(0,8,0,16);return label;}
     FlowLayoutPanel Actions(params Button[] buttons){var row=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,Margin=new Padding(0,8,0,0),WrapContents=true};foreach(var button in buttons)row.Controls.Add(button);return row;}
     void BuildControlPage(){
@@ -79,8 +173,10 @@ sealed partial class MainForm {
                 bool selected=i==index;
                 pages[i].Visible=selected;
                 navigation[i].ForeColor=selected?Theme.Green:Theme.Muted;
-                navigation[i].BackColor=selected?Theme.Surface:Theme.Background;
-                navigation[i].FlatAppearance.BorderColor=selected?Theme.Green:Theme.Border;
+                navigation[i].BackColor=selected?Theme.Selected:Theme.Sidebar;
+                navigation[i].FlatAppearance.BorderColor=selected?Theme.Green:Theme.Sidebar;
+                navigation[i].FlatAppearance.MouseOverBackColor=selected?Theme.Selected:Theme.Surface;
+                navigation[i].FlatAppearance.MouseDownBackColor=Theme.Selected;
             }
             pages[index].BringToFront();
         } finally {body.ResumeLayout();}

@@ -6,7 +6,7 @@
 - Branch de integração: main.
 - Última versão publicada: [v0.3.10](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.10), prévia de testes.
 - Commit funcional de referência: `0b177d9` — ajustes da janela e cantos arredondados, integrado do outro computador.
-- Estado atual do código: 0.3.10, limite de arquivos de 8 MiB/s. As evidências de testes abaixo referem-se às versões indicadas, não comprovam novos testes da 0.3.10.
+- Estado atual do código: 0.3.11, com tema Jade e navegação lateral inspirados no DZKnoob. A interface candidata passou nas 182 verificações locais com perfil isolado. A publicação do executável depende do CI e da conferência dos hashes.
 - Esta atualização documental cria as instruções de colaboração e o registro compartilhado. Não altera o executável nem exige nova release.
 
 ## O que está implementado
