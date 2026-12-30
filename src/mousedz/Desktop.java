@@ -54,6 +54,8 @@ public final class Desktop {
     private final Timer clipboardTimer = new Timer(500, event -> pollClipboard());
     private final Timer reconnectTimer = new Timer(10_000, event -> reconnect());
     private final Timer updateTimer = new Timer(15 * 60_000, event -> checkUpdates(false));
+    private final Timer updateRetry = new Timer(20_000, event -> checkUpdates(false));
+    private final JTextArea updateDetails = new JTextArea("Verifica ao abrir e a cada 15 minutos.", 2, 24);
     private final AtomicBoolean readingClipboard = new AtomicBoolean();
     private final Object clipboardGate = new Object();
     private volatile TextSharing sharing;
@@ -68,6 +70,9 @@ public final class Desktop {
     private boolean updatingSelection, connecting, closed;
     private boolean reconnectWanted;
     private boolean checkingUpdate;
+    private boolean startupUpdateRecheck = true;
+    private int updateFailures;
+    private long updateRetryAt;
     private DesktopUpdates.Candidate update;
     private TrayIcon tray;
 
@@ -134,6 +139,7 @@ public final class Desktop {
                 clipboardTimer.stop();
                 reconnectTimer.stop();
                 updateTimer.stop();
+                updateRetry.stop();
                 disconnect();
                 drag.close();
                 input.close();
@@ -208,6 +214,7 @@ public final class Desktop {
         reconnectTimer.start();
         reconnect();
         updateTimer.start();
+        updateRetry.setRepeats(false);
         checkUpdates(false);
     }
 
@@ -344,41 +351,85 @@ public final class Desktop {
         var check = button("Buscar atualizações");
         check.addActionListener(event -> checkUpdates(true));
         page.add(row(check, forget));
+        updateDetails.setOpaque(false);
+        updateDetails.setEditable(false);
+        updateDetails.setFocusable(false);
+        updateDetails.setLineWrap(true);
+        updateDetails.setWrapStyleWord(true);
+        updateDetails.setForeground(MUTED);
+        updateDetails.setAlignmentX(Component.LEFT_ALIGNMENT);
+        updateDetails.setMaximumSize(new Dimension(Integer.MAX_VALUE, 45));
+        page.add(updateDetails);
         return page;
     }
 
     private void checkUpdates(boolean manual) {
         if (closed || checkingUpdate || update != null) return;
+        long waitMillis = updateRetryAt - System.currentTimeMillis();
+        if (waitMillis > 0) {
+            if (manual) message("O GitHub ainda está limitando as consultas. A próxima tentativa já está agendada.");
+            scheduleUpdateRetry(waitMillis);
+            return;
+        }
         checkingUpdate = true;
+        updateRetry.stop();
         if (manual) message("Buscando atualizações…");
         Thread.ofVirtual().start(() -> {
             try {
                 var candidate = DesktopUpdates.check(profile);
+                String result = candidate == null ? "Nenhuma nova versão Java encontrada."
+                        : "Pacote Java " + candidate.version() + " verificado. Aguardando a instalação.";
+                DesktopUpdates.record(profile, "update-java-status.txt", result);
                 SwingUtilities.invokeLater(() -> {
                     checkingUpdate = false;
                     if (closed) return;
+                    updateFailures = 0;
+                    updateRetryAt = 0;
                     update = candidate;
+                    updateDetails.setText(result);
                     if (candidate != null) message("Atualização pronta. Aguardando o controle e as transferências ficarem livres.");
-                    else if (manual) message("O MouseDZ Java está atualizado.");
+                    else {
+                        if (startupUpdateRecheck) scheduleUpdateRetry(20_000);
+                        if (manual) message("O MouseDZ Java está atualizado.");
+                    }
+                    startupUpdateRecheck = false;
                 });
             } catch (Exception failure) {
+                var result = "Não foi possível verificar atualizações: " + failure.getMessage();
+                DesktopUpdates.record(profile, "update-java-status.txt", result);
                 SwingUtilities.invokeLater(() -> {
                     checkingUpdate = false;
-                    if (manual && !closed) message("Não foi possível verificar atualizações: " + failure.getMessage());
+                    if (closed) return;
+                    updateDetails.setText(result);
+                    if (failure instanceof DesktopUpdates.RateLimited limited) {
+                        updateRetryAt = limited.retryAtMillis;
+                        scheduleUpdateRetry(updateRetryAt - System.currentTimeMillis());
+                    } else if (++updateFailures <= 3) {
+                        scheduleUpdateRetry(20_000L << (updateFailures - 1));
+                    }
+                    if (manual) message(result);
                 });
             }
         });
     }
 
+    private void scheduleUpdateRetry(long delayMillis) {
+        updateRetry.setInitialDelay((int) Math.min(Integer.MAX_VALUE, Math.max(1000, delayMillis)));
+        updateRetry.restart();
+    }
+
     private void installReadyUpdate() {
         if (update == null || closed || input.busy() || drag.busy() || connecting
                 || (sharing != null && sharing.files.busy())) return;
+        if (java.util.Arrays.stream(Window.getWindows()).anyMatch(window -> window instanceof Dialog dialog
+                && dialog.isModal() && dialog.isShowing())) return;
         var candidate = update;
         update = null;
         try {
             DesktopUpdates.launchInstaller(candidate);
             frame.dispose();
         } catch (Exception failure) {
+            DesktopUpdates.record(profile, "update-java-result.txt", "Falha ao iniciar o instalador: " + failure.getMessage());
             message("Não foi possível iniciar a atualização: " + failure.getMessage());
         }
     }

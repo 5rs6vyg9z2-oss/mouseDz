@@ -46,7 +46,9 @@ try {
     if (!$installer.WaitForExit(45000) -or $installer.ExitCode -ne 0) { throw 'O instalador não concluiu.' }
     $active = Get-Content -LiteralPath (Join-Path $profile 'active-java.txt') -Raw
     $marker = Get-Content -LiteralPath (Join-Path $profile "updates-java\$token\ready.txt") -Raw
+    $result = Get-Content -LiteralPath (Join-Path $profile 'update-java-result.txt') -Raw
     if ($active -ne $token -or $marker -ne $candidate -or
+        !$result.EndsWith("Instalado e reaberto: $candidate") -or
         (Get-FileHash (Join-Path $profile 'identity.dpapi')).Hash -ne $reference) {
         throw 'A atualização ou a preservação da identidade não foi confirmada.'
     }

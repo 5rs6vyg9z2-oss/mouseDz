@@ -6,10 +6,12 @@ Mouse, teclado, texto e arquivos entre PCs Windows na mesma rede. O aplicativo p
 
 | Edição | Versão | Como abrir | Download e código |
 | --- | --- | --- | --- |
-| **Java · principal** | **0.4.1** | Extraia o ZIP e execute `java -jar mouseDz.jar` com o JDK 21. | [Release Java](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.1) · [Código Java](https://github.com/5rs6vyg9z2-oss/mouseDz/tree/main) |
+| **Java · principal** | **0.4.2** | Extraia o ZIP e execute `java -jar mouseDz.jar` com o JDK 21. | [Release Java](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.2) · [Código Java](https://github.com/5rs6vyg9z2-oss/mouseDz/tree/main) |
 | **C# · legada** | 0.3.14 | Abra o EXE portátil no Windows com .NET Framework 4.8. | [Release C#](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.14) · [Código C#](https://github.com/5rs6vyg9z2-oss/mouseDz/tree/legacy/csharp) |
 
 Cada edição tem seu próprio atualizador e usa seus próprios pacotes. A compatibilidade Java ↔ C# foi verificada em loopback. O controle físico e o arraste no Explorador entre dois PCs ainda aguardam validação.
+
+No Java, **Preferências** mostra o estado da atualização. O aplicativo verifica novamente quando a release ainda não apareceu ao abrir ou quando houve falha temporária, respeitando o prazo de consulta indicado pelo GitHub.
 
 ## Usar a edição Java
 
