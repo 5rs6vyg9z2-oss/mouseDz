@@ -4,7 +4,7 @@
 
 - Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
 - Branch de integração: main.
-- Última versão publicada: [v0.3.13](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.13), prévia de testes.
+- Última versão legada: [C# 0.3.14](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.14), com novo ícone e mascote animado.
 - Commit funcional de referência: `392e1ef` — validação HTTPS e perfil isolado para testes.
 - Estado atual do código: 0.3.13. GitHub Actions e atualização automática de 0.3.12 para 0.3.13 aprovados.
 - Esta atualização documental cria as instruções de colaboração e o registro compartilhado. Não altera o executável nem exige nova release.
