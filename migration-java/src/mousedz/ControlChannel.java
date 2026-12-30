@@ -12,6 +12,7 @@ import java.security.MessageDigest;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.HexFormat;
+import java.util.function.Predicate;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
@@ -29,10 +30,22 @@ public final class ControlChannel implements AutoCloseable {
         try {
             byte[] expected = HexFormat.of().parseHex(fingerprint);
             if (expected.length != 32) throw new CertificateException("Identidade inválida.");
+            return open(transport, identity, password, receiver,
+                    actual -> MessageDigest.isEqual(HexFormat.of().parseHex(actual), expected));
+        } catch (IllegalArgumentException failure) {
+            try { transport.close(); } catch (IOException closeError) { failure.addSuppressed(closeError); }
+            throw failure;
+        }
+    }
+
+    static ControlChannel open(Socket transport, KeyStore identity, char[] password,
+                               boolean receiver, Predicate<String> authorize)
+            throws GeneralSecurityException, IOException {
+        try {
             var keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
             keys.init(identity, password);
             SSLContext context = SSLContext.getInstance("TLSv1.2");
-            context.init(keys.getKeyManagers(), new TrustManager[] {new PinnedPeer(expected)}, null);
+            context.init(keys.getKeyManagers(), new TrustManager[] {new PinnedPeer(authorize)}, null);
             var socket = (SSLSocket) context.getSocketFactory().createSocket(
                     transport, "mouseDz", transport.getPort(), true);
             socket.setUseClientMode(!receiver);
@@ -59,6 +72,12 @@ public final class ControlChannel implements AutoCloseable {
         return InputPacket.read(input);
     }
 
+    String remoteAddress() { return socket.getInetAddress().getHostAddress(); }
+
+    DataInputStream sharedInput() { return input; }
+
+    DataOutputStream sharedOutput() { return output; }
+
     public synchronized void send(InputPacket packet) throws IOException {
         packet.write(output);
         output.flush();
@@ -68,7 +87,7 @@ public final class ControlChannel implements AutoCloseable {
         socket.close();
     }
 
-    private record PinnedPeer(byte[] expected) implements X509TrustManager {
+    private record PinnedPeer(Predicate<String> authorize) implements X509TrustManager {
         @Override public void checkClientTrusted(X509Certificate[] chain, String authType)
                 throws CertificateException {
             check(chain);
@@ -87,7 +106,7 @@ public final class ControlChannel implements AutoCloseable {
             if (chain == null || chain.length == 0) throw new CertificateException("Identidade ausente.");
             try {
                 byte[] actual = MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded());
-                if (MessageDigest.isEqual(actual, expected)) return;
+                if (authorize.test(HexFormat.of().withUpperCase().formatHex(actual))) return;
             } catch (GeneralSecurityException failure) {
                 throw new CertificateException("Falha ao verificar a identidade.", failure);
             }

@@ -74,7 +74,9 @@ Não use esta tabela como prova do estado atual: inspecione o PC onde estiver tr
 
 Branch `migration/java` (base `d6601d5`, C# 0.3.13). A porta Java inclui convites, autenticação mútua TLS 1.2 com identidade fixada e o formato dos pacotes de entrada. No notebook, `migration-java/test-interop.ps1` passou nos dois sentidos em loopback, com convites gerados por uma linguagem e lidos pela outra e troca de pacotes entre Java e o código de conexão C# original. A prova usa certificados gerados para o teste e não injeta eventos no Windows.
 
-Faltam interface, integração nativa de mouse e teclado, reaproveitamento da identidade DPAPI, descoberta, compartilhamento, arraste, várias conexões e atualização. Ainda não há teste entre PCs físicos nem publicação ou instalação da porta Java. A versão em uso continua sendo a 0.3.13 em C#.
+A prévia Java agora possui janela Swing inspirada no tema Jade, hooks Windows via JNA, seleção entre PCs, bandeja, preferências, descoberta, reconexão e canal de compartilhamento para texto e arquivos. O aplicativo Java é distribuído para teste como JAR com dependências Java/JNA. O C# original é usado pelo teste de interoperabilidade.
+
+No notebook, a janela Java abriu com perfil isolado e hooks registrados. A suíte de loopback verifica identidade DPAPI de teste, convites, pacotes de entrada, texto, arquivos com comparação byte a byte e descoberta com C#. Ainda faltam validação interativa entre máquinas físicas, arraste OLE pela borda e atualização automática do pacote Java. A versão instalada continua sendo a 0.3.13 em C#.
 
 Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar qual controla. A barra de título e o nome na lateral foram ajustados. O cenário foi verificado em loopback no notebook, com 186 verificações aprovadas. Falta testar entre computadores físicos. A release 0.3.12 está publicada e foi aberta no notebook.
 

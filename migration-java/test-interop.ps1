@@ -12,11 +12,12 @@ function Invoke-Checked($File, $Arguments) {
 $java = (Get-Command java.exe).Source
 $jdk = Split-Path -Parent $java
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$javaSources = (Get-ChildItem (Join-Path $PSScriptRoot 'src\mousedz') -Filter '*.java').FullName
-Invoke-Checked (Join-Path $jdk 'javac.exe') (@('-d', $classes) + $javaSources)
+& (Join-Path $PSScriptRoot 'build.ps1') -OutputPath $fixture
+Invoke-Checked (Join-Path $jdk 'javac.exe') @('-encoding', 'UTF-8', '--release', '21', '-cp',
+    "$fixture\mouseDz.jar;$fixture\lib\*", '-d', $classes, (Join-Path $PSScriptRoot 'test\InteropTest.java'))
 $csharp = Join-Path $fixture 'Interop.exe'
 $originalSources = (Get-ChildItem (Join-Path $repo 'src') -Filter '*.cs').FullName
-Invoke-Checked $csc (@('/nologo', '/platform:x64', '/main:CsharpInterop', "/out:$csharp",
+Invoke-Checked $csc (@('/nologo', '/codepage:65001', '/platform:x64', '/main:CsharpInterop', "/out:$csharp",
     '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Security.dll',
     '/r:System.Runtime.Serialization.dll', (Join-Path $PSScriptRoot 'CsharpInterop.cs')) + $originalSources)
 Invoke-Checked $csharp @('init', $fixture)
@@ -27,7 +28,7 @@ Invoke-Checked $keytool @('-genkeypair', '-alias', 'interop', '-keyalg', 'RSA', 
     '-keystore', $keystore, '-storepass', 'changeit')
 
 $portFile = Join-Path $fixture 'port'
-$javaMain = @('-cp', $classes, 'mousedz.InteropTest')
+$javaMain = @('-cp', "$classes;$fixture\mouseDz.jar;$fixture\lib\*", 'mousedz.InteropTest')
 Invoke-Checked $java ($javaMain + @('init', $fixture))
 function Test-Direction($ServerFile, $ServerArguments, $ClientFile, $ClientArguments) {
     if (Test-Path -LiteralPath $portFile) { Remove-Item -LiteralPath $portFile }
@@ -48,3 +49,6 @@ function Test-Direction($ServerFile, $ServerArguments, $ClientFile, $ClientArgum
 
 Test-Direction $csharp @('listen', $fixture) $java ($javaMain + @('connect', $fixture))
 Test-Direction $java ($javaMain + @('listen', $fixture)) $csharp @('connect', $fixture)
+Test-Direction $csharp @('share-listen', $fixture) $java ($javaMain + @('share', $fixture))
+Test-Direction $csharp @('file-listen', $fixture) $java ($javaMain + @('file', $fixture))
+Test-Direction $csharp @('discover-listen', $fixture) $java ($javaMain + @('discover', $fixture))
