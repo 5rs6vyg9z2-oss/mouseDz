@@ -1,8 +1,9 @@
-name: Windows build and tests
+name: Java Windows build and interoperability
 on:
   push:
-    branches: [main]
+    branches: [migration/java]
   pull_request:
+    branches: [migration/java]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,22 +12,28 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Build
-        shell: pwsh
-        run: ./build.ps1
-      - name: Test protocol and authenticated transport
-        shell: pwsh
-        run: |
-          $p = Start-Process ./mouseDz.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru
-          if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Test timeout' }
-          Get-Content ./test-results.txt
-          if ($p.ExitCode -ne 0) { throw 'Tests failed' }
-      - name: Package
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch pinned Java libraries
         shell: pwsh
         run: |
-          Compress-Archive -LiteralPath mouseDz.exe,mouseDz.exe.config,README.md,LEIA-ME.md,LICENSE,SECURITY.md -DestinationPath mouseDz-windows-x64.zip
+          foreach ($artifact in @('net.java.dev.jna:jna:5.18.1','net.java.dev.jna:jna-platform:5.18.1','com.google.code.gson:gson:2.13.2')) {
+            mvn -B -q org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get "-Dartifact=$artifact" '-Dtransitive=false'
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Build Java package and check interoperability with C# 0.3.13
+        shell: pwsh
+        run: |
+          ./build.ps1
+          ./test-interop.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: mouseDz-windows-x64
-          path: mouseDz-windows-x64.zip
+          name: mouseDz-java-windows-x64
+          path: |
+            build/mouseDz-java-*-windows-x64.zip
+            build/SHA256SUMS.txt
           if-no-files-found: error

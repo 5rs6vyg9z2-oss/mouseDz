@@ -72,6 +72,8 @@ Não use esta tabela como prova do estado atual: inspecione o PC onde estiver tr
 
 ## Trabalho em andamento
 
+Na branch `migration/java`, `src/mousedz` e `build.ps1` constituem o aplicativo principal. O C# 0.3.13 permanece em `main`. A suíte de interoperabilidade usa somente uma contraparte de teste C#, compilada da revisão fixa do histórico. O pacote Java tem ZIP, JAR, bibliotecas e licença e usa um canal de atualização separado.
+
 Branch `migration/java` (base `d6601d5`, C# 0.3.13). A porta Java inclui convites, autenticação mútua TLS 1.2 com identidade fixada e o formato dos pacotes de entrada. No notebook, `migration-java/test-interop.ps1` passou nos dois sentidos em loopback, com convites gerados por uma linguagem e lidos pela outra e troca de pacotes entre Java e o código de conexão C# original. A prova usa certificados gerados para o teste e não injeta eventos no Windows.
 
 A prévia Java agora possui janela Swing inspirada no tema Jade, hooks Windows via JNA, seleção entre PCs, bandeja, preferências, descoberta, reconexão e canal de compartilhamento para texto e arquivos. O aplicativo Java é distribuído para teste como JAR com dependências Java/JNA. O C# original é usado pelo teste de interoperabilidade.
