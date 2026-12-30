@@ -30,12 +30,46 @@ sealed class UpdatePackage {
     public string PlanPath, HelperPath, Version;
 }
 static class Updater {
-    public const string CurrentVersion="0.3.14";
+    public const string CurrentVersion="0.3.15";
     public const string Repository="5rs6vyg9z2-oss/mouseDz";
     const int MaxAsset=15*1024*1024;
     static int checking;
     static string readyFile;
     static string Cache {get{return Path.Combine(Identity.Folder,"updates");}}
+
+    sealed class RateLimited : IOException {
+        public readonly DateTime RetryAt;
+        public RateLimited(DateTime retryAt) : base("O GitHub limitou as consultas. Uma nova tentativa foi agendada.") {
+            RetryAt = retryAt;
+        }
+    }
+
+    internal static DateTime RetryAt(WebHeaderCollection headers, DateTime now) {
+        long seconds;
+        DateTime date;
+        string wait = headers["Retry-After"];
+        if (long.TryParse(wait, out seconds)) return now.AddSeconds(Math.Min(86400, Math.Max(1, seconds)));
+        if (DateTime.TryParse(wait, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal, out date))
+            return date > now ? date : now.AddSeconds(1);
+        if (headers["X-RateLimit-Remaining"] == "0" && long.TryParse(headers["X-RateLimit-Reset"], out seconds)) {
+            try {
+                date = DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime.AddSeconds(1);
+                return date > now ? date : now.AddSeconds(1);
+            } catch (ArgumentOutOfRangeException) {}
+        }
+        return now.AddMinutes(1);
+    }
+
+    static void Report(Action<string> status, string message) {
+        try {
+            Directory.CreateDirectory(Identity.Folder);
+            string line = message.Replace('\r', ' ').Replace('\n', ' ');
+            File.WriteAllText(Path.Combine(Identity.Folder, "update-status.txt"),
+                DateTime.UtcNow.ToString("o") + " · " + CurrentVersion + " · " + line.Substring(0, Math.Min(360, line.Length)));
+        } catch (IOException) {} catch (UnauthorizedAccessException) {}
+        status(message);
+    }
     public static Version ParseVersion(string value) {
         Version v;string raw=(value??"").TrimStart('v');string[] parts=raw.Split('.');
         if(parts.Length!=3)return null;
@@ -70,7 +104,21 @@ static class Updater {
             request.ReadWriteTimeout = 15000;
             request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
             request.AllowAutoRedirect = false;
-            using (var response = (HttpWebResponse)request.GetResponse()) {
+            request.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.Reload);
+            HttpWebResponse opened;
+            try { opened = (HttpWebResponse)request.GetResponse(); }
+            catch (WebException error) {
+                var failed = error.Response as HttpWebResponse;
+                if (failed != null) {
+                    using (failed) {
+                        int status = (int)failed.StatusCode;
+                        if (current.Host == "api.github.com" && (status == 403 || status == 429))
+                            throw new RateLimited(RetryAt(failed.Headers, DateTime.UtcNow));
+                    }
+                }
+                throw;
+            }
+            using (var response = opened) {
                 int status = (int)response.StatusCode;
                 if (status >= 300 && status < 400) {
                     if (redirects == 5) throw new IOException("Redirecionamentos demais.");
@@ -100,25 +148,27 @@ static class Updater {
         if(releases!=null)foreach(var release in releases){if(release==null)continue;var version=ParseVersion(release.Tag);if(release.Draft || version==null || version<=latest || release.Assets==null)continue;foreach(var candidate in release.Assets)if(ValidAsset(candidate)){latest=version;asset=candidate;break;}}
         return asset;
     }
-    public static void Check(Action<string> status,Action<UpdatePackage> ready) {
+    public static void Check(Action<string> status, Action<UpdatePackage> ready, Action<bool, DateTime?> retry) {
         if(Interlocked.Exchange(ref checking,1)!=0)return;
         new Thread(()=>{
             try{
                 status("Buscando atualizações...");
                 var releases=ReadJson<ReleaseInfo[]>(Download("https://api.github.com/repos/"+Repository+"/releases?per_page=10",2*1024*1024));
                 Version latest;ReleaseAsset asset=FindRelease(releases,out latest);
-                if(asset==null){status("mouseDz "+CurrentVersion+" está atualizado.");return;}
+                if(asset==null){Report(status,"Nenhuma nova versão C# encontrada.");retry(false,null);return;}
                 string attempt=Path.Combine(Identity.Folder,"update-attempt.txt");
                 if(File.Exists(attempt) && new FileInfo(attempt).Length<128 && File.ReadAllText(attempt)==latest.ToString() && DateTime.UtcNow-File.GetLastWriteTimeUtc(attempt)<TimeSpan.FromHours(24)){status("A última tentativa de atualização não concluiu. Tente novamente amanhã ou baixe a versão no GitHub.");return;}
-                status("Baixando mouseDz "+latest+"...");byte[] data=Download(asset.Url,MaxAsset);
+                Report(status,"Baixando mouseDz "+latest+" do GitHub...");byte[] data=Download(asset.Url,MaxAsset);
                 if(data.LongLength!=asset.Size || Digest(data)!=asset.Digest.ToLowerInvariant())throw new IOException("O arquivo não passou na verificação de integridade.");
                 if(data[0]!='M'||data[1]!='Z')throw new IOException("Executável inválido.");
                 string stage=Path.Combine(Cache,Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);
                 string helper=Path.Combine(stage,"mouseDz.Update.exe");File.WriteAllBytes(helper,data);
                 var plan=new UpdatePlan{Target=Application.ExecutablePath,Parent=Process.GetCurrentProcess().Id,Digest=asset.Digest.ToLowerInvariant(),Version=latest.ToString()};
                 string path=Path.Combine(stage,"plan.dpapi");File.WriteAllBytes(path,ProtectedData.Protect(WriteJson(plan),null,DataProtectionScope.CurrentUser));
+                Report(status,"Pacote "+latest+" verificado. Aguardando instalação.");
                 ready(new UpdatePackage{PlanPath=path,HelperPath=helper,Version=latest.ToString()});
-            }catch(Exception e){status("Não foi possível verificar/baixar a atualização: "+e.Message+" O programa continua funcionando.");}
+            }catch(RateLimited e){Report(status,e.Message);retry(true,e.RetryAt);}
+            catch(Exception e){Report(status,"Não foi possível verificar/baixar a atualização: "+e.Message);retry(true,null);}
             finally{Interlocked.Exchange(ref checking,0);}
         }){IsBackground=true}.Start();
     }

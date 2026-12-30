@@ -96,6 +96,19 @@ static class Tests {
         using(var stream=new FragmentedStream()){new Packet(1,-32767,32767,0).Write(new BinaryWriter(stream));new Packet(4,254,0,1).Write(new BinaryWriter(stream));stream.Position=0;var reader=new BinaryReader(stream);var first=Packet.Read(reader);var second=Packet.Read(reader);Check(first.A==-32767&&first.B==32767&&second.Type==4&&second.C==1,"fragmented consecutive frames retain signed values and boundaries");}
         using(var stream=new MemoryStream(new byte[12])){bool rejected=false;try{Packet.Read(new BinaryReader(stream));}catch(EndOfStreamException){rejected=true;}Check(rejected,"truncated control frame rejected");}
         int polls=0;
+        int retried=0;
+        using (var polling=new UpdatePolling(()=>retried++,60000,15)) {
+            polling.Start();
+            polling.Schedule(false,null);
+            Check(WaitForUi(()=>retried==2),"startup rechecks when no release is visible");
+            polling.Schedule(true,DateTime.UtcNow.AddMilliseconds(120));
+            Check(!polling.CanCheck && retried==2,"GitHub limit prevents a premature check");
+            Check(WaitForUi(()=>retried==3),"rate-limited check resumes after the deadline");
+        }
+        var limits=new System.Net.WebHeaderCollection();
+        var now=DateTime.UtcNow;
+        limits["Retry-After"]="90";
+        Check(Updater.RetryAt(limits,now)==now.AddSeconds(90),"GitHub Retry-After honored");
         using(var polling=new UpdatePolling(()=>polls++,20)) {
             Check(polls==0,"polling waits for application startup");polling.Start();polling.Start();
             Check(polls==1,"startup checks immediately without duplicate timer");

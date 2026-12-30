@@ -238,7 +238,19 @@ sealed partial class MainForm : Form {
     }
     void Cleanup(){if(closing)return;closing=true;if(dragDrop!=null)dragDrop.Dispose();if(updatePolling!=null)updatePolling.Dispose();retry.Dispose();shareRetryTimer.Dispose();shareClipboardTimer.Dispose();remoteClipboardTimer.Dispose();clipboardMonitorTimer.Dispose();validationTimer.Dispose();clipboardTimer.Dispose();tooltips.Dispose();if(bridge!=null){Stop();bridge.Dispose();}tray.Dispose();if(cert!=null)cert.Dispose();}
     protected override void Dispose(bool disposing){if(disposing)Cleanup();base.Dispose(disposing);}
-    void CheckUpdates(){if(closing||applyingUpdate)return;if(pendingUpdate!=null){ApplyPendingUpdate();return;}Updater.Check(text=>UI(()=>updateStatus.Text=text),package=>UI(()=>{pendingUpdate=package;updateStatus.Text="Versão "+package.Version+" pronta. Aguardando o controle ficar livre para instalar.";ApplyPendingUpdate();}));}
+    void CheckUpdates() {
+        if (closing || applyingUpdate || !updatePolling.CanCheck) return;
+        if (pendingUpdate != null) { ApplyPendingUpdate(); return; }
+        Updater.Check(text => UI(() => updateStatus.Text = text), package => UI(() => {
+            if (closing) return;
+            updatePolling.PackageFound();
+            pendingUpdate = package;
+            updateStatus.Text = "Versão " + package.Version + " pronta. Aguardando o controle ficar livre para instalar.";
+            ApplyPendingUpdate();
+        }), (failed, blockedUntil) => UI(() => {
+            if (!closing) updatePolling.Schedule(failed, blockedUntil);
+        }));
+    }
     void ApplyPendingUpdate(){if(pendingUpdate==null||applyingUpdate||bridge.IsControlling||(sharing!=null&&sharing.Busy)||(dragDrop!=null&&dragDrop.Busy))return;try{Updater.Install(pendingUpdate);applyingUpdate=true;Close();}catch(Exception e){pendingUpdate=null;updateStatus.Text="Não foi possível instalar: "+e.Message;}}
     void UI(Action action){if(closing||IsDisposed)return;try{BeginInvoke(action);}catch(InvalidOperationException){}}
     void SetStatus(string text){UI(()=>{status.Text=text;tooltips.SetToolTip(status,text);});}
