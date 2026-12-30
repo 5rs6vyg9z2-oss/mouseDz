@@ -4,9 +4,9 @@
 
 - Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
 - Branch principal: `main`, com o MouseDZ Java.
-- Edição principal: [Java 0.4.0](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.0), compilada de `36b8065`.
-- Edição legada: [C# 0.3.13](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.13), preservada em `legacy/csharp`.
-- Notebook: Java 0.4.0 abria pelo atalho principal após a remoção da instalação local do C#. O teste físico com dois PCs continua pendente.
+- Edição principal: [Java 0.4.1](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.1), compilada de `940a69b`.
+- Edição legada: [C# 0.3.14](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.14), preservada em `legacy/csharp`.
+- Notebook: Java 0.4.1 aberto após instalar o ZIP oficial verificado. Identidade do pareamento preservada e ícone atualizado no menu Iniciar. C# continua desinstalado.
 
 ## O que está implementado
 
