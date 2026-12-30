@@ -71,6 +71,8 @@ Não use esta tabela como prova do estado atual: inspecione o PC onde estiver tr
 
 ## Trabalho em andamento
 
+O Java ganhou um ícone verde e preto, um mascote com animação no menu lateral e novos cartões, bordas, botões e campos. A prévia foi aberta e conferida no notebook com perfil isolado. O executável instalado e a release 0.4.0 permanecem com o visual anterior.
+
 Em `main`, `src/mousedz` e `build.ps1` constituem o aplicativo principal. A suíte de interoperabilidade usa uma contraparte C# de teste, compilada da revisão fixa do histórico. O pacote Java usa um canal de atualização separado.
 
 O script `test-interop.ps1` passou nos dois sentidos em loopback, com convites gerados por uma linguagem e lidos pela outra e troca de pacotes entre Java e o código de conexão C# original. A prova usa certificados gerados para o teste e não injeta eventos no Windows.

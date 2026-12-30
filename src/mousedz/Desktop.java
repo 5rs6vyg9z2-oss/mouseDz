@@ -1,5 +1,7 @@
 package mousedz;
 
+import static mousedz.DesktopStyle.*;
+
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
@@ -25,11 +27,6 @@ import javax.swing.border.EmptyBorder;
 
 public final class Desktop {
     private static final int PORT = 48765;
-    private static final Color BACKGROUND = new Color(16, 20, 22);
-    private static final Color SIDEBAR = new Color(16, 16, 16);
-    private static final Color SURFACE = new Color(26, 31, 33);
-    private static final Color TEXT = new Color(241, 245, 243);
-    private static final Color JADE = new Color(85, 201, 149);
 
     private final Path profile;
     private final DesktopIdentity identity;
@@ -38,19 +35,20 @@ public final class Desktop {
     private final DragEdge drag;
     private final JFrame frame = new JFrame("mouseDz · Java " + DesktopUpdates.VERSION);
     private final JPanel pages = new JPanel(new CardLayout());
-    private final JLabel status = new JLabel("Pronto. Cole um convite ou gere um para receber controle.");
+    private final java.util.Map<String, JButton> navigation = new java.util.LinkedHashMap<>();
+    private final JTextArea status = new JTextArea("Pronto. Cole um convite ou gere um para receber controle.", 2, 24);
     private final JLabel connected = new JLabel();
     private final JTextArea invitation = new JTextArea(3, 20);
     private final JComboBox<Peer> computers = new JComboBox<>();
     private final JComboBox<String> edge = new JComboBox<>(new String[]{"À direita deste PC", "À esquerda deste PC"});
-    private final JButton connect = button("Conectar");
-    private final JButton receive = button("Gerar convite e receber");
+    private final JButton connect = action("Conectar", true, false);
+    private final JButton receive = action("Gerar convite e receber", true, false);
     private final JButton copy = button("Copiar convite");
     private final JButton save = button("Salvar arquivo…");
     private final JCheckBox shareText = new JCheckBox("Sincronizar textos copiados");
     private final JCheckBox receiveFiles = new JCheckBox("Permitir pedidos de recebimento de arquivos");
     private final JCheckBox automatic = new JCheckBox("Reconectar automaticamente");
-    private final JButton sendFile = button("Enviar arquivo…");
+    private final JButton sendFile = action("Enviar arquivo…", true, false);
     private final JButton cancelTransfer = button("Cancelar transferência");
     private final JLabel sharingStatus = new JLabel();
     private final Timer clipboardTimer = new Timer(500, event -> pollClipboard());
@@ -128,6 +126,7 @@ public final class Desktop {
     }
 
     private void show(boolean hidden) {
+        frame.setIconImages(java.util.List.copyOf(MouseArtwork.icons()));
         frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override public void windowClosed(WindowEvent event) {
@@ -143,14 +142,27 @@ public final class Desktop {
         });
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(BACKGROUND);
-        JPanel sidebar = stack(SIDEBAR);
+        JPanel sidebar = new JPanel();
+        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        sidebar.setBackground(SIDEBAR);
+        sidebar.setBorder(new EmptyBorder(23, 15, 20, 15));
         sidebar.setPreferredSize(new Dimension(218, 0));
-        sidebar.add(label("mouseDz", JADE, 25));
-        sidebar.add(Box.createVerticalStrut(22));
+        var brand = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        brand.setOpaque(false);
+        brand.setAlignmentX(Component.LEFT_ALIGNMENT);
+        brand.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
+        brand.add(new MouseArtwork.Mascot());
+        var name = label("MouseDZ", TEXT, 22);
+        name.setBorder(new EmptyBorder(0, 0, 0, 0));
+        brand.add(name);
+        sidebar.add(brand);
+        sidebar.add(Box.createVerticalStrut(26));
         navigation(sidebar, "Controlar outro PC", "control");
         navigation(sidebar, "Receber controle", "receive");
         navigation(sidebar, "Preferências", "settings");
         navigation(sidebar, "Compartilhar", "sharing");
+        sidebar.add(Box.createVerticalGlue());
+        sidebar.add(label("Java " + DesktopUpdates.VERSION, MUTED, 12));
         root.add(sidebar, BorderLayout.WEST);
         var content = new JPanel(new BorderLayout(0, 12));
         content.setBackground(BACKGROUND);
@@ -159,12 +171,21 @@ public final class Desktop {
         pages.add(receivePage(), "receive");
         pages.add(settingsPage(), "settings");
         pages.add(sharingPage(), "sharing");
+        pages.setOpaque(false);
+        showPage("control");
         content.add(pages);
         status.setForeground(TEXT);
-        var footer = stack(SURFACE);
+        status.setOpaque(false);
+        status.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        status.setEditable(false);
+        status.setFocusable(false);
+        status.setLineWrap(true);
+        status.setWrapStyleWord(true);
+        status.setAlignmentX(Component.LEFT_ALIGNMENT);
+        var footer = card(SURFACE, 15, 16);
         footer.add(label("Conexão", JADE, 13));
         footer.add(status);
-        footer.add(label("Ctrl + Alt + F12 · voltar ao controle local", TEXT, 12));
+        footer.add(label("Ctrl + Alt + F12 · voltar ao controle local", MUTED, 12));
         content.add(footer, BorderLayout.SOUTH);
         root.add(content);
         frame.setContentPane(root);
@@ -175,11 +196,13 @@ public final class Desktop {
         installTray();
         if (hidden && tray != null) frame.setVisible(false);
         clipboardTimer.start();
-        var caption = new com.sun.jna.ptr.IntByReference(0x101010);
+        var caption = new com.sun.jna.ptr.IntByReference(0x151910);
         var titleText = new com.sun.jna.ptr.IntByReference(0xF3F5F1);
+        var border = new com.sun.jna.ptr.IntByReference(0x4B5B3D);
         var handle = com.sun.jna.Native.getWindowPointer(frame);
         Dwm.INSTANCE.DwmSetWindowAttribute(handle, 35, caption, Integer.BYTES);
         Dwm.INSTANCE.DwmSetWindowAttribute(handle, 36, titleText, Integer.BYTES);
+        Dwm.INSTANCE.DwmSetWindowAttribute(handle, 34, border, Integer.BYTES);
         Dwm.INSTANCE.DwmSetWindowAttribute(handle, 33, new com.sun.jna.ptr.IntByReference(2), Integer.BYTES);
         reconnectWanted = automatic.isSelected();
         reconnectTimer.start();
@@ -190,14 +213,7 @@ public final class Desktop {
 
     private void installTray() {
         if (!SystemTray.isSupported()) return;
-        var icon = new java.awt.image.BufferedImage(24, 24, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        var graphics = icon.createGraphics();
-        graphics.setColor(JADE);
-        graphics.fillRoundRect(1, 1, 22, 22, 8, 8);
-        graphics.setColor(SIDEBAR);
-        graphics.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        graphics.drawString("D", 6, 18);
-        graphics.dispose();
+        var icon = MouseArtwork.frame(32, 0);
         var menu = new PopupMenu();
         var open = new MenuItem("Abrir");
         open.addActionListener(event -> restoreWindow());
@@ -235,10 +251,15 @@ public final class Desktop {
     private JPanel controlPage() {
         var page = stack(SURFACE);
         page.add(label("Conectar a outro PC", TEXT, 24));
-        page.add(label("No outro PC, abra Receber controle e copie o convite.", TEXT, 14));
+        page.add(label("No outro PC, abra Receber controle e copie o convite.", MUTED, 14));
+        page.add(Box.createVerticalStrut(12));
         connected.setForeground(JADE);
+        connected.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        connected.setBorder(new EmptyBorder(0, 0, 8, 0));
+        connected.setAlignmentX(Component.LEFT_ALIGNMENT);
         page.add(connected);
-        computers.setMaximumSize(new Dimension(280, 32));
+        combo(computers);
+        computers.setMaximumSize(new Dimension(280, 34));
         computers.addActionListener(event -> {
             if (updatingSelection) return;
             if (input.busy() || drag.busy() || (sharing != null && sharing.files.busy())) {
@@ -247,16 +268,23 @@ public final class Desktop {
             else select((Peer) computers.getSelectedItem());
         });
         page.add(computers);
+        page.add(Box.createVerticalStrut(10));
         page.add(label("Convite do outro PC", TEXT, 14));
-        invitation.setBackground(BACKGROUND);
+        invitation.setBackground(FIELD);
+        invitation.setBorder(new EmptyBorder(6, 6, 6, 6));
+        invitation.setFont(new Font("Consolas", Font.PLAIN, 13));
         invitation.setForeground(TEXT);
         invitation.setCaretColor(JADE);
         invitation.setLineWrap(true);
         invitation.setText(settings.get("LastInvite"));
         var scroll = new JScrollPane(invitation);
-        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+        scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
+        scroll.setOpaque(false);
         scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
-        page.add(scroll);
+        var inviteField = card(FIELD, 7, 12);
+        inviteField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 92));
+        inviteField.add(scroll);
+        page.add(inviteField);
         var paste = button("Colar convite");
         paste.addActionListener(event -> {
             try { invitation.setText((String) clipboard().getData(DataFlavor.stringFlavor)); }
@@ -266,7 +294,8 @@ public final class Desktop {
         open.addActionListener(event -> chooseFile(false));
         page.add(row(paste, open));
         page.add(label("Onde fica a tela do outro PC?", TEXT, 14));
-        edge.setMaximumSize(new Dimension(240, 32));
+        combo(edge);
+        edge.setMaximumSize(new Dimension(240, 34));
         edge.setSelectedIndex(settings.get("Edge").equals("1") ? 1 : 0);
         page.add(edge);
         connect.addActionListener(event -> startConnecting());
@@ -280,8 +309,7 @@ public final class Desktop {
     private JPanel settingsPage() {
         var page = stack(SURFACE);
         page.add(label("Preferências", TEXT, 24));
-        automatic.setOpaque(false);
-        automatic.setForeground(TEXT);
+        checkBox(automatic);
         automatic.setSelected(settings.enabled("AutoReconnect"));
         automatic.addActionListener(event -> {
             reconnectWanted = automatic.isSelected();
@@ -290,8 +318,7 @@ public final class Desktop {
             reconnect();
         });
         var startup = new JCheckBox("Iniciar com o Windows", DesktopSettings.startupEnabled());
-        startup.setOpaque(false);
-        startup.setForeground(TEXT);
+        checkBox(startup);
         startup.addActionListener(event -> {
             try { DesktopSettings.setStartup(startup.isSelected()); }
             catch (RuntimeException failure) {
@@ -359,7 +386,7 @@ public final class Desktop {
     private JPanel receivePage() {
         var page = stack(SURFACE);
         page.add(label("Receber controle", TEXT, 24));
-        page.add(label("Gere um convite e envie para o computador que vai controlar este PC.", TEXT, 14));
+        page.add(label("Gere um convite e envie para o computador que vai controlar este PC.", MUTED, 14));
         receive.addActionListener(event -> startReceiving());
         copy.addActionListener(event -> {
             if (ownInvite != null) clipboard().setContents(new StringSelection(ownInvite.encode()), null);
@@ -377,9 +404,8 @@ public final class Desktop {
     private JPanel sharingPage() {
         var page = stack(SURFACE);
         page.add(label("Copiar e colar", TEXT, 24));
-        page.add(label("Ative a opção nos dois computadores para compartilhar texto.", TEXT, 14));
-        shareText.setOpaque(false);
-        shareText.setForeground(TEXT);
+        page.add(label("Ative a opção nos dois computadores para compartilhar texto.", MUTED, 14));
+        checkBox(shareText);
         shareText.setSelected(settings.enabled("ShareText"));
         shareText.addActionListener(event -> {
             var current = sharing;
@@ -389,8 +415,7 @@ public final class Desktop {
             saveSettings();
         });
         page.add(shareText);
-        receiveFiles.setOpaque(false);
-        receiveFiles.setForeground(TEXT);
+        checkBox(receiveFiles);
         receiveFiles.setSelected(settings.enabled("ReceiveFiles"));
         receiveFiles.addActionListener(event -> {
             var current = sharing;
@@ -753,6 +778,7 @@ public final class Desktop {
         updatingSelection = true;
         computers.setSelectedItem(active);
         computers.setVisible(computers.getItemCount() > 1);
+        connected.setForeground(active == null ? MUTED : JADE);
         connected.setText(active == null ? "Nenhum PC conectado" : computers.getItemCount() + " PC(s) conectado(s) · " + active.name());
         connect.setText(connecting ? "Conectando…" : active == null ? "Conectar" : "Conectar outro PC");
         connect.setEnabled(!connecting);
@@ -766,37 +792,35 @@ public final class Desktop {
     }
 
     private void navigation(JPanel sidebar, String text, String page) {
-        var navigation = button(text);
-        navigation.setHorizontalAlignment(SwingConstants.LEFT);
-        navigation.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        navigation.addActionListener(event -> ((CardLayout) pages.getLayout()).show(pages, page));
-        sidebar.add(navigation);
+        var item = action(text, false, true);
+        item.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        item.addActionListener(event -> showPage(page));
+        navigation.put(page, item);
+        sidebar.add(item);
         sidebar.add(Box.createVerticalStrut(6));
     }
 
+    private void showPage(String page) {
+        ((CardLayout) pages.getLayout()).show(pages, page);
+        navigation.forEach((name, button) -> button.setSelected(name.equals(page)));
+    }
+
     private static JPanel stack(Color background) {
-        var panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBackground(background);
-        panel.setBorder(new EmptyBorder(16, 16, 16, 16));
-        return panel;
+        return card(background, 24, 20);
     }
 
     private static JLabel label(String text, Color color, int size) {
         var label = new JLabel(text);
         label.setForeground(color);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
         label.setFont(new Font("Segoe UI", size >= 20 ? Font.BOLD : Font.PLAIN, size));
         label.setBorder(new EmptyBorder(0, 0, 8, 0));
+        label.setMaximumSize(new Dimension(Integer.MAX_VALUE, label.getPreferredSize().height));
         return label;
     }
 
     private static JButton button(String text) {
-        var button = new JButton(text);
-        button.setForeground(TEXT);
-        button.setBackground(new Color(29, 53, 46));
-        button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(JADE.darker()),
-                new EmptyBorder(8, 11, 8, 11)));
-        return button;
+        return action(text, false, false);
     }
 
     private static JPanel row(JButton... buttons) {
