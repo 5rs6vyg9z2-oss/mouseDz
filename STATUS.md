@@ -5,7 +5,7 @@
 - Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
 - Branch principal: `main`, com o MouseDZ Java.
 - Edição principal: [Java 0.4.2](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.2), compilada de `953fe59`.
-- Edição legada: [C# 0.3.14](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.14), preservada em `legacy/csharp`.
+- Edição legada: [C# 0.3.15](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.15), preservada em `legacy/csharp`.
 - Notebook: Java 0.4.2 baixada do GitHub, instalada e reaberta automaticamente pelo atualizador corrigido. SHA-256 e identidade do perfil conferidos. C# continua desinstalado.
 
 ## O que está implementado
@@ -73,7 +73,7 @@ Não use esta tabela como prova do estado atual: inspecione o PC onde estiver tr
 
 O Java 0.4.2 adiciona nova consulta logo após a abertura, recuperação de falhas temporárias, respeito ao prazo da API do GitHub e registros locais de consulta e instalação. A falha histórica não deixou diagnóstico. A versão antiga voltou a baixar e instalar a 0.4.1 pelo GitHub quando testada posteriormente em perfil isolado. No teste real da correção, a primeira consulta não encontrou a 0.4.2. A nova tentativa baixou a release, instalou, reabriu e confirmou o perfil preservado.
 
-O Java 0.4.1 inclui o ícone verde e preto, o mascote animado e os novos cartões, bordas, botões e campos. A prévia visual foi conferida no notebook com perfil isolado. A edição C# 0.3.14 inclui o ícone e o mascote animado.
+O Java 0.4.1 inclui o ícone verde e preto, o mascote animado e os novos cartões, bordas, botões e campos. A prévia visual foi conferida no notebook com perfil isolado. A edição C# 0.3.15 inclui o ícone e o mascote animado.
 
 Em `main`, `src/mousedz` e `build.ps1` constituem o aplicativo principal. A suíte de interoperabilidade usa uma contraparte C# de teste, compilada da revisão fixa do histórico. O pacote Java usa um canal de atualização separado.
 
