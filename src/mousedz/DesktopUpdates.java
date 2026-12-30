@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipInputStream;
 
 final class DesktopUpdates {
-    static final String VERSION = "0.4.0";
+    static final String VERSION = "0.4.1";
     private static final String REPO = "5rs6vyg9z2-oss/mouseDz";
     private static final long LIMIT = 20 * 1024 * 1024;
     private static final String JAR = "mouseDz.jar";
