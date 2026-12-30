@@ -1,10 +1,17 @@
-# MouseDZ Java
+# MouseDZ
 
-Mouse, teclado, texto e arquivos entre PCs Windows na mesma rede. Nesta branch, o aplicativo inteiro é Java. O pequeno programa em C# de tests/ serve apenas para testar compatibilidade com a 0.3.13 original e não acompanha o pacote.
+Mouse, teclado, texto e arquivos entre PCs Windows na mesma rede. O aplicativo principal é desenvolvido em Java na branch `main`.
 
-## Executar no Windows x64
+## Versões para Windows x64
 
-[Baixar a prévia Java 0.4.0](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.0)
+| Edição | Versão | Como abrir | Download e código |
+| --- | --- | --- | --- |
+| **Java · principal** | **0.4.0** | Extraia o ZIP e execute `java -jar mouseDz.jar` com o JDK 21. | [Release Java](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.0) · [Código Java](https://github.com/5rs6vyg9z2-oss/mouseDz/tree/main) |
+| **C# · legada** | 0.3.13 | Abra o EXE portátil no Windows com .NET Framework 4.8. | [Release C#](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.13) · [Código C#](https://github.com/5rs6vyg9z2-oss/mouseDz/tree/legacy/csharp) |
+
+Cada edição tem seu próprio atualizador e usa seus próprios pacotes. A compatibilidade Java ↔ C# foi verificada em loopback. O controle físico e o arraste no Explorador entre dois PCs ainda aguardam validação.
+
+## Usar a edição Java
 
 Use um JDK 21, extraia o ZIP para uma pasta estável e mantenha lib/ ao lado de mouseDz.jar.
 

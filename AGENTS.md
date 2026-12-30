@@ -1,6 +1,6 @@
 # Colaboração no MouseDZ Java
 
-Use esta branch para o aplicativo Java. A branch main contém a edição C# 0.3.13. Preserve o histórico, as mudanças locais e as escolhas de pareamento e compartilhamento do usuário.
+Use `main` para o aplicativo Java. A branch `legacy/csharp` preserva a edição C# 0.3.13. Preserve o histórico, as mudanças locais e as escolhas de pareamento e compartilhamento do usuário.
 
 - Compile com build.ps1 em Windows x64 com JDK 21. O runtime usa Swing, JNA e Gson.
 - Rode test-interop.ps1 para testar o protocolo com a revisão fixa C# do histórico. O app Java não depende desse código em produção.

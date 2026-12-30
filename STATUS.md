@@ -3,11 +3,10 @@
 ## Referência atual
 
 - Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
-- Branch de integração: main.
-- Última versão publicada: [v0.3.13](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.13), prévia de testes.
-- Commit funcional de referência: `392e1ef` — validação HTTPS e perfil isolado para testes.
-- Estado atual do código: 0.3.13. GitHub Actions e atualização automática de 0.3.12 para 0.3.13 aprovados.
-- Esta atualização documental cria as instruções de colaboração e o registro compartilhado. Não altera o executável nem exige nova release.
+- Branch principal: `main`, com o MouseDZ Java.
+- Edição principal: [Java 0.4.0](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.0), compilada de `36b8065`.
+- Edição legada: [C# 0.3.13](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.13), preservada em `legacy/csharp`.
+- Notebook: Java 0.4.0 abria pelo atalho principal após a remoção da instalação local do C#. O teste físico com dois PCs continua pendente.
 
 ## O que está implementado
 
@@ -72,15 +71,15 @@ Não use esta tabela como prova do estado atual: inspecione o PC onde estiver tr
 
 ## Trabalho em andamento
 
-Na branch `migration/java`, `src/mousedz` e `build.ps1` constituem o aplicativo principal. O C# 0.3.13 permanece em `main`. A suíte de interoperabilidade usa somente uma contraparte de teste C#, compilada da revisão fixa do histórico. O pacote Java tem ZIP, JAR, bibliotecas e licença e usa um canal de atualização separado.
+Em `main`, `src/mousedz` e `build.ps1` constituem o aplicativo principal. A suíte de interoperabilidade usa uma contraparte C# de teste, compilada da revisão fixa do histórico. O pacote Java usa um canal de atualização separado.
 
-Branch `migration/java` (base `d6601d5`, C# 0.3.13). A porta Java inclui convites, autenticação mútua TLS 1.2 com identidade fixada e o formato dos pacotes de entrada. No notebook, `migration-java/test-interop.ps1` passou nos dois sentidos em loopback, com convites gerados por uma linguagem e lidos pela outra e troca de pacotes entre Java e o código de conexão C# original. A prova usa certificados gerados para o teste e não injeta eventos no Windows.
+O script `test-interop.ps1` passou nos dois sentidos em loopback, com convites gerados por uma linguagem e lidos pela outra e troca de pacotes entre Java e o código de conexão C# original. A prova usa certificados gerados para o teste e não injeta eventos no Windows.
 
 A prévia Java agora possui janela Swing inspirada no tema Jade, hooks Windows via JNA, seleção entre PCs, bandeja, preferências, descoberta, reconexão e canal de compartilhamento para texto e arquivos. O aplicativo Java é distribuído para teste como JAR com dependências Java/JNA. O C# original é usado pelo teste de interoperabilidade.
 
 No notebook, a janela Java abriu com perfil isolado e hooks registrados. A suíte de loopback passou para identidade DPAPI de teste, convites, pacotes de mouse e teclado, texto, arquivos com comparação byte a byte, descoberta e protocolo de arraste com C#. O arraste pela borda prepara um único arquivo e usa o OLE do Windows no destino. A soltura no Explorador ainda não foi validada em máquinas físicas.
 
-O atualizador Java usa um pacote próprio e validou a troca de 0.4.0 para 0.4.1 em perfil isolado, recusou hash incorreto, preservou a identidade e reabriu a janela. A [prévia Java 0.4.0](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.0) foi publicada a partir do commit `36b8065`. O [CI Windows](https://github.com/5rs6vyg9z2-oss/mouseDz/actions/runs/52755447118) passou e o SHA-256 do ZIP público foi conferido. O notebook continua com C# 0.3.13, pois não há outro PC disponível para o teste físico solicitado antes da troca.
+O atualizador Java validou a troca de 0.4.0 para 0.4.1 em perfil isolado, recusou hash incorreto, preservou a identidade e reabriu a janela. O [CI Windows da 0.4.0](https://github.com/5rs6vyg9z2-oss/mouseDz/actions/runs/52755447118) passou e o SHA-256 do ZIP público foi conferido.
 
 Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar qual controla. A barra de título e o nome na lateral foram ajustados. O cenário foi verificado em loopback no notebook, com 186 verificações aprovadas. Falta testar entre computadores físicos. A release 0.3.12 está publicada e foi aberta no notebook.
 

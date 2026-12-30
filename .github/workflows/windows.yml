@@ -1,9 +1,9 @@
 name: Java Windows build and interoperability
 on:
   push:
-    branches: [migration/java]
+    branches: [main]
   pull_request:
-    branches: [migration/java]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
