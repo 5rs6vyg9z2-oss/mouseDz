@@ -4,7 +4,7 @@
 
 - Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
 - Branch de integração: main.
-- Última versão legada: [C# 0.3.14](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.14), com novo ícone e mascote animado.
+- Última versão legada: [C# 0.3.15](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.3.15), com nova tentativa automática e diagnóstico.
 - Commit funcional de referência: `392e1ef` — validação HTTPS e perfil isolado para testes.
 - Estado atual do código: 0.3.13. GitHub Actions e atualização automática de 0.3.12 para 0.3.13 aprovados.
 - Esta atualização documental cria as instruções de colaboração e o registro compartilhado. Não altera o executável nem exige nova release.
@@ -79,3 +79,5 @@ Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar 
 O código legado ganhou o ícone verde e preto e a animação no cabeçalho. A compilação abriu a imagem animada de 20 quadros e passou em 194 verificações. A edição legada 0.3.14 contém esta atualização visual.
 
 O C# 0.3.15 adiciona nova consulta na abertura, tentativas após falhas temporárias, espera indicada pelo GitHub e diagnóstico em `update-status.txt`. Em cópia isolada, a primeira resposta simulada veio vazia e a consulta seguinte confirmou a instalação e a reabertura automáticas, com preferências e backup preservados. Somente a edição Java continua instalada no notebook.
+
+Release 0.3.15 publicada após 198 verificações locais e CI Windows aprovado. O executável público foi conferido por SHA-256.
