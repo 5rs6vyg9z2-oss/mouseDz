@@ -80,7 +80,7 @@ A prévia Java agora possui janela Swing inspirada no tema Jade, hooks Windows v
 
 No notebook, a janela Java abriu com perfil isolado e hooks registrados. A suíte de loopback passou para identidade DPAPI de teste, convites, pacotes de mouse e teclado, texto, arquivos com comparação byte a byte, descoberta e protocolo de arraste com C#. O arraste pela borda prepara um único arquivo e usa o OLE do Windows no destino. A soltura no Explorador ainda não foi validada em máquinas físicas.
 
-O atualizador Java usa um pacote próprio e validou a troca de 0.4.0 para 0.4.1 em perfil isolado, recusou hash incorreto, preservou a identidade e reabriu a janela. Não há release Java publicada. O notebook continua com C# 0.3.13, pois não há outro PC disponível para o teste físico solicitado antes da troca.
+O atualizador Java usa um pacote próprio e validou a troca de 0.4.0 para 0.4.1 em perfil isolado, recusou hash incorreto, preservou a identidade e reabriu a janela. A [prévia Java 0.4.0](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.0) foi publicada a partir do commit `36b8065`. O [CI Windows](https://github.com/5rs6vyg9z2-oss/mouseDz/actions/runs/52755447118) passou e o SHA-256 do ZIP público foi conferido. O notebook continua com C# 0.3.13, pois não há outro PC disponível para o teste físico solicitado antes da troca.
 
 Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar qual controla. A barra de título e o nome na lateral foram ajustados. O cenário foi verificado em loopback no notebook, com 186 verificações aprovadas. Falta testar entre computadores físicos. A release 0.3.12 está publicada e foi aberta no notebook.
 

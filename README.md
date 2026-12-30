@@ -4,6 +4,8 @@ Mouse, teclado, texto e arquivos entre PCs Windows na mesma rede. Nesta branch, 
 
 ## Executar no Windows x64
 
+[Baixar a prévia Java 0.4.0](https://github.com/5rs6vyg9z2-oss/mouseDz/releases/tag/v0.4.0)
+
 Use um JDK 21, extraia o ZIP para uma pasta estável e mantenha lib/ ao lado de mouseDz.jar.
 
 ```powershell
