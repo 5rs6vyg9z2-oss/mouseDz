@@ -107,10 +107,25 @@ sealed partial class MainForm {
             Padding = new Padding(16, 24, 16, 16), BackColor = Theme.Sidebar
         };
         sidebar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        var brand = TextLabel("mouseDz", 18, true, Theme.Text);
-        brand.Margin = new Padding(4, 0, 0, 24);
+        var header = new FlowLayoutPanel {
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false, Margin = new Padding(0, 0, 0, 22)
+        };
+        var artwork = typeof(MainForm).Assembly.GetManifestResourceStream("MouseDz.MouseMascot.gif");
+        if (artwork != null) {
+            var image = Image.FromStream(artwork);
+            var mascot = new PictureBox {
+                Image = image, Size = new Size(38, 38), SizeMode = PictureBoxSizeMode.Zoom,
+                Margin = new Padding(0, 0, 5, 0), AccessibleName = "Mascote MouseDZ"
+            };
+            mascot.Disposed += (sender, args) => { image.Dispose(); artwork.Dispose(); };
+            header.Controls.Add(mascot);
+        }
+        var brand = TextLabel("mouseDz", 16, true, Theme.Text);
+        brand.Margin = new Padding(1, 6, 0, 0);
+        header.Controls.Add(brand);
         sidebar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        sidebar.Controls.Add(brand, 0, 0);
+        sidebar.Controls.Add(header, 0, 0);
 
         string[] titles = { "Controlar outro PC", "Receber controle", "Preferências", "Compartilhar" };
         for (int i = 0; i < navigation.Length; i++) {
