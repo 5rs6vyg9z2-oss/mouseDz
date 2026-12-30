@@ -1,5 +1,7 @@
 package mousedz;
 
+import java.io.IOException;
+
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -44,6 +46,11 @@ public final class InteropTest {
             testFiles(new DesktopIdentity(identity, password, ownPin), pin, port, fixture);
             return;
         }
+        if (args[0].equals("drag")) {
+            int port = Integer.parseInt(Files.readString(fixture.resolve("port")).strip());
+            testDrag(new DesktopIdentity(identity, password, ownPin), pin, port, fixture);
+            return;
+        }
         if (args[0].equals("discover")) {
             int port = Integer.parseInt(Files.readString(fixture.resolve("port")).strip());
             String address = PeerDiscovery.find(pin, () -> false, List.of(new InetSocketAddress("127.0.0.1", port)));
@@ -66,6 +73,46 @@ public final class InteropTest {
                 exchange(transport, identity, password, pin, false);
             }
         }
+    }
+
+    private static void testDrag(DesktopIdentity identity, String pin, int port, Path fixture) throws Exception {
+        Path target = fixture.resolve("drag-target.bin");
+        var finished = new CompletableFuture<Void>();
+        var staged = new java.util.concurrent.atomic.AtomicReference<String>();
+        try (var channel = new TextSharing(false, true, text -> {}, offer -> {
+            if (!offer.Drag()) return CompletableFuture.completedFuture(null);
+            return CompletableFuture.completedFuture(target);
+        }, status -> {}, () -> finished.complete(null))) {
+            channel.enableDrag(new TextSharing.DragEvents() {
+                @Override public void ready(TextSharing owner, String id) {}
+                @Override public void staged(TextSharing owner, SharingFiles.Offer file, Path path) {
+                    try {
+                        if (Files.mismatch(path, fixture.resolve("drag-source.bin")) != -1)
+                            throw new AssertionError("Arquivo preparado divergente.");
+                        staged.set(file.Id());
+                        owner.dragMessage(4, SharingFiles.wireId(file.Id()));
+                    } catch (IOException failure) { finished.completeExceptionally(failure); }
+                }
+                @Override public void canceled(TextSharing owner, String id) {
+                    finished.completeExceptionally(new AssertionError("Arraste cancelado."));
+                }
+                @Override public void remote(TextSharing owner, int kind, byte[] data) {
+                    if (kind != 9 || staged.get() == null) {
+                        finished.completeExceptionally(new AssertionError("Pedido de arraste inesperado."));
+                        return;
+                    }
+                    String id = staged.get();
+                    owner.dragMessage(11, SharingFiles.wireId(id));
+                    owner.dragMessage(12, SharingFiles.wireId(id));
+                    owner.dragMessage(10, ("{\"Id\":\"" + id + "\",\"Copied\":true}")
+                            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+            });
+            channel.start(identity, pin, "127.0.0.1", false, port);
+            finished.get(15, TimeUnit.SECONDS);
+            if (staged.get() == null) throw new AssertionError("Preparação não confirmada.");
+        }
+        System.out.println("PASS protocolo de arraste Java - C#");
     }
 
     private static void testFiles(DesktopIdentity identity, String peerPin, int port, Path fixture) throws Exception {
@@ -110,19 +157,29 @@ public final class InteropTest {
                                  boolean receiver) throws Exception {
         var movement = new InputPacket(1, -300, 825, 0);
         var wheel = new InputPacket(3, -120, 1, 0);
+        var keyDown = new InputPacket(4, 65, 1, 0);
+        var keyUp = new InputPacket(4, 65, 0, 0);
         try (var channel = ControlChannel.open(transport, identity, password, pin, receiver)) {
             if (receiver) {
-                expect(channel.receive(), movement);
+                expect(nextInput(channel), movement);
+                expect(nextInput(channel), keyDown);
                 channel.send(wheel);
+                channel.send(keyUp);
             } else {
                 channel.send(movement);
-                InputPacket response;
-                do { response = channel.receive(); } while (response.type() == 0);
-                expect(response, wheel);
+                channel.send(keyDown);
+                expect(nextInput(channel), wheel);
+                expect(nextInput(channel), keyUp);
                 channel.send(new InputPacket(6, 0, 0, 0));
             }
         }
         System.out.println("PASS Java " + (receiver ? "recebe" : "controla"));
+    }
+
+    private static InputPacket nextInput(ControlChannel channel) throws IOException {
+        InputPacket response;
+        do { response = channel.receive(); } while (response.type() == 0);
+        return response;
     }
 
     private static void expect(InputPacket actual, InputPacket expected) {

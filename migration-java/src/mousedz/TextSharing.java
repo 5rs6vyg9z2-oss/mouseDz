@@ -28,8 +28,28 @@ final class TextSharing implements AutoCloseable {
     private final Runnable ended;
     final SharingFiles files;
     private volatile DataOutputStream output;
+    private volatile DragEvents drag;
+    private volatile boolean peerDrag;
 
     private record Frame(int kind, byte[] data) {}
+
+    interface DragEvents {
+        void ready(TextSharing owner, String id);
+        void staged(TextSharing owner, SharingFiles.Offer offer, Path path);
+        void canceled(TextSharing owner, String id);
+        void remote(TextSharing owner, int kind, byte[] data);
+    }
+
+    void enableDrag(DragEvents coordinator) {
+        drag = coordinator;
+        files.dragHandlers(id -> coordinator.ready(this, id),
+                (file, path) -> coordinator.staged(this, file, path), id -> coordinator.canceled(this, id));
+    }
+
+    boolean canDrag() { return !closed.get() && peerDrag && files.canSend(); }
+    boolean dragNegotiated() { return !closed.get() && peerDrag; }
+
+    void dragMessage(int kind, byte[] data) { offer(new Frame(kind, data)); }
 
     TextSharing(boolean allowed, Consumer<String> received, Runnable ended) {
         this(allowed, false, received, offer -> CompletableFuture.completedFuture(null), text -> {}, ended);
@@ -96,7 +116,8 @@ final class TextSharing implements AutoCloseable {
             try (var channel = ControlChannel.open(socket, identity.keys(), identity.password(), pin, receiver)) {
                 var input = channel.sharedInput();
                 output = channel.sharedOutput();
-                offer(capabilities());
+                Frame initial = capabilities();
+                for (int i = 0; i < (drag == null ? 1 : 4); i++) offer(initial);
                 Thread.ofVirtual().start(() -> {
                     try {
                         while (!closed.get()) {
@@ -107,6 +128,8 @@ final class TextSharing implements AutoCloseable {
                         }
                     } catch (IOException | InterruptedException failure) { close(); }
                 });
+                int capabilityCount = 0, initialMask = -1;
+                long firstCapability = 0;
                 while (!closed.get()) {
                     int kind = input.readUnsignedByte();
                     int length = Integer.reverseBytes(input.readInt());
@@ -120,9 +143,23 @@ final class TextSharing implements AutoCloseable {
                         peerAllowed = data[0] == 1;
                         files.peerAllows(data[1] == 1);
                         negotiated = true;
+                        int mask = data[0] | (data[1] << 1);
+                        if (capabilityCount == 0) {
+                            firstCapability = System.nanoTime();
+                            initialMask = mask;
+                        }
+                        if (capabilityCount >= 0) {
+                            if (mask != initialMask || System.nanoTime() - firstCapability > 1_000_000_000L) capabilityCount = -1;
+                            else if (++capabilityCount == 4) peerDrag = true;
+                        }
                     } else if (kind == 2 && ready()) {
+                        capabilityCount = -1;
                         received.accept(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString());
+                    } else if (kind >= 9) {
+                        if (!peerDrag || drag == null) throw new IOException("Arraste não negociado.");
+                        drag.remote(this, kind, data);
                     } else if (kind >= 3) {
+                        capabilityCount = -1;
                         files.receive(kind, data);
                     }
                 }
@@ -141,6 +178,8 @@ final class TextSharing implements AutoCloseable {
             case 3 -> length <= 4096;
             case 4, 6, 7, 8 -> length == 16;
             case 5 -> length > 24 && length <= 24 + SharingFiles.CHUNK;
+            case 9, 10 -> length <= 512;
+            case 11, 12 -> length == 16;
             default -> false;
         };
     }

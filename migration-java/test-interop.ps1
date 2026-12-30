@@ -52,3 +52,4 @@ Test-Direction $java ($javaMain + @('listen', $fixture)) $csharp @('connect', $f
 Test-Direction $csharp @('share-listen', $fixture) $java ($javaMain + @('share', $fixture))
 Test-Direction $csharp @('file-listen', $fixture) $java ($javaMain + @('file', $fixture))
 Test-Direction $csharp @('discover-listen', $fixture) $java ($javaMain + @('discover', $fixture))
+Test-Direction $csharp @('drag-listen', $fixture) $java ($javaMain + @('drag', $fixture))

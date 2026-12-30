@@ -35,7 +35,8 @@ public final class Desktop {
     private final DesktopIdentity identity;
     private final DesktopSettings settings;
     private final WindowsInput input;
-    private final JFrame frame = new JFrame("mouseDz · Java");
+    private final DragEdge drag;
+    private final JFrame frame = new JFrame("mouseDz · Java " + DesktopUpdates.VERSION);
     private final JPanel pages = new JPanel(new CardLayout());
     private final JLabel status = new JLabel("Pronto. Cole um convite ou gere um para receber controle.");
     private final JLabel connected = new JLabel();
@@ -54,6 +55,7 @@ public final class Desktop {
     private final JLabel sharingStatus = new JLabel();
     private final Timer clipboardTimer = new Timer(500, event -> pollClipboard());
     private final Timer reconnectTimer = new Timer(10_000, event -> reconnect());
+    private final Timer updateTimer = new Timer(15 * 60_000, event -> checkUpdates(false));
     private final AtomicBoolean readingClipboard = new AtomicBoolean();
     private final Object clipboardGate = new Object();
     private volatile TextSharing sharing;
@@ -67,17 +69,22 @@ public final class Desktop {
     private Invite ownInvite;
     private boolean updatingSelection, connecting, closed;
     private boolean reconnectWanted;
+    private boolean checkingUpdate;
+    private DesktopUpdates.Candidate update;
     private TrayIcon tray;
 
     private record Peer(String name, String pin, String address, int edge, boolean receiver, Invite invite, InputSession session) {
         @Override public String toString() { return name; }
     }
 
-    static void open(Path profile, Path oldIdentity, boolean hidden) throws Exception {
+    static void open(Path profile, Path oldIdentity, boolean hidden, String updateToken) throws Exception {
         var identity = DesktopIdentity.load(profile, oldIdentity);
         var settings = new DesktopSettings(profile, oldIdentity.resolveSibling("preferences.xml"));
         SwingUtilities.invokeLater(() -> {
-            try { new Desktop(profile, identity, settings).show(hidden); }
+            try {
+                new Desktop(profile, identity, settings).show(hidden);
+                DesktopUpdates.ready(profile, updateToken);
+            }
             catch (Exception failure) { JOptionPane.showMessageDialog(null, failure.getMessage(), "mouseDz", JOptionPane.ERROR_MESSAGE); }
         });
     }
@@ -86,6 +93,7 @@ public final class Desktop {
         Path local = Path.of(Objects.requireNonNull(System.getenv("LOCALAPPDATA")));
         Path profile = local.resolve("mouseDz-java");
         Files.createDirectories(profile);
+        if (DesktopUpdates.handleStart(profile, args)) return;
         var lockFile = java.nio.channels.FileChannel.open(profile.resolve("desktop.lock"),
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
         var lock = lockFile.tryLock();
@@ -93,7 +101,9 @@ public final class Desktop {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try { lock.release(); lockFile.close(); } catch (IOException ignored) {}
         }));
-        open(profile, local.resolve("mouseDz").resolve("identity.dpapi"), java.util.List.of(args).contains("--startup"));
+        String token = args.length == 2 && args[0].equals("--updated-java") ? args[1] : null;
+        open(profile, local.resolve("mouseDz").resolve("identity.dpapi"),
+                java.util.List.of(args).contains("--startup"), token);
     }
 
     private Desktop(Path profile, DesktopIdentity identity, DesktopSettings settings) throws Exception {
@@ -114,6 +124,7 @@ public final class Desktop {
             Peer peer = active;
             if (peer != null) peer.session().send(packet);
         }, this::message);
+        drag = new DragEdge(frame, input, profile, receiveFiles::isSelected, this::message);
     }
 
     private void show(boolean hidden) {
@@ -123,7 +134,9 @@ public final class Desktop {
                 closed = true;
                 clipboardTimer.stop();
                 reconnectTimer.stop();
+                updateTimer.stop();
                 disconnect();
+                drag.close();
                 input.close();
                 if (tray != null) SystemTray.getSystemTray().remove(tray);
             }
@@ -171,6 +184,8 @@ public final class Desktop {
         reconnectWanted = automatic.isSelected();
         reconnectTimer.start();
         reconnect();
+        updateTimer.start();
+        checkUpdates(false);
     }
 
     private void installTray() {
@@ -226,7 +241,7 @@ public final class Desktop {
         computers.setMaximumSize(new Dimension(280, 32));
         computers.addActionListener(event -> {
             if (updatingSelection) return;
-            if (input.busy() || (sharing != null && sharing.files.busy())) {
+            if (input.busy() || drag.busy() || (sharing != null && sharing.files.busy())) {
                 refresh(); message("Volte ao controle local e conclua a transferência antes de trocar de PC.");
             }
             else select((Peer) computers.getSelectedItem());
@@ -299,8 +314,46 @@ public final class Desktop {
         });
         page.add(automatic);
         page.add(startup);
-        page.add(row(forget));
+        var check = button("Buscar atualizações");
+        check.addActionListener(event -> checkUpdates(true));
+        page.add(row(check, forget));
         return page;
+    }
+
+    private void checkUpdates(boolean manual) {
+        if (closed || checkingUpdate || update != null) return;
+        checkingUpdate = true;
+        if (manual) message("Buscando atualizações…");
+        Thread.ofVirtual().start(() -> {
+            try {
+                var candidate = DesktopUpdates.check(profile);
+                SwingUtilities.invokeLater(() -> {
+                    checkingUpdate = false;
+                    if (closed) return;
+                    update = candidate;
+                    if (candidate != null) message("Atualização pronta. Aguardando o controle e as transferências ficarem livres.");
+                    else if (manual) message("O MouseDZ Java está atualizado.");
+                });
+            } catch (Exception failure) {
+                SwingUtilities.invokeLater(() -> {
+                    checkingUpdate = false;
+                    if (manual && !closed) message("Não foi possível verificar atualizações: " + failure.getMessage());
+                });
+            }
+        });
+    }
+
+    private void installReadyUpdate() {
+        if (update == null || closed || input.busy() || drag.busy() || connecting
+                || (sharing != null && sharing.files.busy())) return;
+        var candidate = update;
+        update = null;
+        try {
+            DesktopUpdates.launchInstaller(candidate);
+            frame.dispose();
+        } catch (Exception failure) {
+            message("Não foi possível iniciar a atualização: " + failure.getMessage());
+        }
     }
 
     private JPanel receivePage() {
@@ -371,6 +424,7 @@ public final class Desktop {
     private void startSharing(Peer peer) {
         TextSharing previous = sharing;
         sharing = null;
+        drag.bind(null);
         if (previous != null) Thread.ofVirtual().start(previous::close);
         if (peer == null) return;
         synchronized (clipboardGate) { lastClipboard = null; }
@@ -383,7 +437,8 @@ public final class Desktop {
                     lastClipboard = text;
                 } catch (IllegalStateException busy) { message("A área de transferência está ocupada."); }
             }
-        }, offer -> chooseDestination(holder.get(), offer), this::message, () -> SwingUtilities.invokeLater(() -> {
+        }, offer -> offer.Drag() ? drag.reserve(holder.get(), offer) : chooseDestination(holder.get(), offer),
+                this::message, () -> SwingUtilities.invokeLater(() -> {
             if (sharing == holder.get()) {
                 var retry = new Timer(2000, event -> {
                     if (sharing == holder.get() && active == peer && !closed) startSharing(peer);
@@ -394,6 +449,7 @@ public final class Desktop {
         }));
         holder.set(next);
         sharing = next;
+        drag.bind(next);
         next.start(identity, peer.pin(), peer.address(), peer.receiver());
     }
 
@@ -414,6 +470,8 @@ public final class Desktop {
     }
 
     private void pollClipboard() {
+        installReadyUpdate();
+        if (closed) return;
         TextSharing current = sharing;
         boolean ready = current != null && current.ready();
         sendFile.setEnabled(current != null && current.files.canSend());

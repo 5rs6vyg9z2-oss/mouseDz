@@ -42,7 +42,8 @@ static class CsharpInterop {
         }
 
         bool files = mode == "file-listen";
-        bool sharing = mode == "share-listen" || files;
+        bool drag = mode == "drag-listen";
+        bool sharing = mode == "share-listen" || files || drag;
         bool receiver = mode == "listen" || sharing;
         var listener = new TcpListener(IPAddress.Loopback, 0);
         TcpClient socket = null;
@@ -59,20 +60,29 @@ static class CsharpInterop {
             if (!Invite.TryParse(File.ReadAllText(Path.Combine(fixture, "java.invite")), out java))
                 throw new IOException("Convite Java inválido.");
             using (var identity = new X509Certificate2(identityPath, password))
-            if (files) { TestFiles(socket, identity, java.Fingerprint, fixture); }
+            if (drag) { TestDrag(socket, identity, java.Fingerprint, fixture); }
+            else if (files) { TestFiles(socket, identity, java.Fingerprint, fixture); }
             else if (sharing) { TestSharing(socket, identity, java.Fingerprint); }
             else
             using (var connection = new Connection(socket, identity, java.Fingerprint, receiver))
             using (var received = new ManualResetEvent(false)) {
+                bool wheelReceived = false;
                 connection.Received += packet => {
                     if (receiver && packet.Type == 1 && packet.A == -300 && packet.B == 825 && packet.C == 0) {
                         connection.Send(new Packet(3, -120, 1, 0));
                     }
+                    if (receiver && packet.Type == 4 && packet.A == 65 && packet.B == 1 && packet.C == 0)
+                        connection.Send(new Packet(4, 65, 0, 0));
                     if (receiver && packet.Type == 6) received.Set();
                     if (!receiver && packet.Type == 3 && packet.A == -120 && packet.B == 1 && packet.C == 0)
+                        wheelReceived = true;
+                    if (!receiver && wheelReceived && packet.Type == 4 && packet.A == 65 && packet.B == 0 && packet.C == 0)
                         received.Set();
                 };
-                if (!receiver) connection.Authenticated += () => connection.Send(new Packet(1, -300, 825, 0));
+                if (!receiver) connection.Authenticated += () => {
+                    connection.Send(new Packet(1, -300, 825, 0));
+                    connection.Send(new Packet(4, 65, 1, 0));
+                };
                 connection.Start();
                 if (!received.WaitOne(10000)) throw new IOException(connection.LastError ?? "Pacote ausente.");
             }
@@ -114,6 +124,25 @@ static class CsharpInterop {
             session.Start();
             if (!finished.WaitOne(16000)) throw new IOException("O envio de ida e volta não foi confirmado.");
             Console.WriteLine("PASS arquivos C# - Java");
+        }
+    }
+
+    static void TestDrag(TcpClient socket, X509Certificate2 identity, string fingerprint, string fixture) {
+        string path = Path.Combine(fixture, "drag-source.bin");
+        byte[] data = new byte[73421];
+        new Random(290).NextBytes(data);
+        File.WriteAllBytes(path, data);
+        int started = 0;
+        using (var done = new ManualResetEvent(false))
+        using (var session = new SharingSession(new SharingLink(socket, identity, fingerprint, true), false, true)) {
+            session.Changed += () => {
+                if (session.CanSendDrag && Interlocked.CompareExchange(ref started, 1, 0) == 0) session.SendDragFile(path);
+            };
+            session.DragReady += id => session.StartDrag(new DragStart { Id = id, Edge = 0, Y = 5000 });
+            session.DragFinished += result => { if (result.Copied) done.Set(); };
+            session.Start();
+            if (!done.WaitOne(12000)) throw new IOException("O protocolo de arraste não foi confirmado.");
+            Console.WriteLine("PASS protocolo de arraste C# - Java");
         }
     }
 }

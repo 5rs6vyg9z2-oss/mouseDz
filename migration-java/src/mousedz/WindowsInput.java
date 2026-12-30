@@ -27,6 +27,7 @@ final class WindowsInput implements AutoCloseable {
     private HHOOK mouseHook;
     private HHOOK keyHook;
     private boolean enabled, sending, receiving, ctrl, alt;
+    private boolean physicalLeft, boundaryBlocked, dragAvailable, holdRelease, releasedEarly;
     private int edge, receiveEdge, anchorX, anchorY, returnX, returnY;
 
     WindowsInput(Consumer<InputPacket> send, Consumer<String> status) throws Exception {
@@ -70,12 +71,67 @@ final class WindowsInput implements AutoCloseable {
     }
 
     synchronized boolean busy() { return sending || receiving; }
+    synchronized boolean receiving() { return receiving; }
+    synchronized boolean sending() { return sending; }
+    synchronized boolean controllerReady() { return enabled; }
+    synchronized int departureEdge() { return receiving ? 1 - receiveEdge : edge; }
+    synchronized boolean leftHeld() { return receiving ? buttons.contains(1) : physicalLeft; }
+    synchronized void dragAvailable(boolean available) { dragAvailable = available; }
+    synchronized void blockBoundary(boolean blocked) { boundaryBlocked = blocked; }
+
+    synchronized boolean beginFileDrag(int side, int y) {
+        if (!enabled || !physicalLeft || sending) return false;
+        int left = USER.GetSystemMetrics(76), top = USER.GetSystemMetrics(77);
+        int width = USER.GetSystemMetrics(78), height = USER.GetSystemMetrics(79);
+        returnX = side == 0 ? left + width - 8 : left + 8;
+        returnY = top + (int) ((long) y * (height - 1) / 10000);
+        RECT monitor = monitorAt(returnX, returnY);
+        anchorX = monitor == null ? left + width / 2 : (monitor.left + monitor.right) / 2;
+        anchorY = monitor == null ? top + height / 2 : (monitor.top + monitor.bottom) / 2;
+        holdRelease = true;
+        releasedEarly = false;
+        sending = true;
+        send.accept(new InputPacket(5, side, y, 1));
+        USER.SetCursorPos(anchorX, anchorY);
+        return true;
+    }
+
+    synchronized void dragRunning() {
+        holdRelease = false;
+        if (releasedEarly && sending) send.accept(new InputPacket(2, 1, 0, 0));
+        releasedEarly = false;
+    }
+
+    synchronized void nativeDragButton(boolean down) {
+        injectButton(1, down);
+        if (down) buttons.add(1); else buttons.remove(1);
+    }
+
+    static void cancelNativeDrag() {
+        injectKey(27, true, 0);
+        injectKey(27, false, 0);
+    }
+
+    static void positionAt(int side, int normalizedY) {
+        int left = USER.GetSystemMetrics(76), top = USER.GetSystemMetrics(77);
+        int width = USER.GetSystemMetrics(78), height = USER.GetSystemMetrics(79);
+        int x = side == 0 ? left + 12 : left + width - 13;
+        int y = top + (int) ((long) normalizedY * (height - 1) / 10000);
+        RECT monitor = monitorAt(x, y);
+        if (monitor != null) {
+            x = clamp(x, monitor.left, monitor.right - 1);
+            y = clamp(y, monitor.top, monitor.bottom - 1);
+        }
+        USER.SetCursorPos(x, y);
+    }
 
     private LRESULT mouse(int code, WPARAM kind, MSLLHOOKSTRUCT event) {
         if (code >= 0 && (event.flags & 1) == 0) {
             synchronized (this) {
-                if (receiving) returnLocal();
                 int message = kind.intValue();
+                if (message == 0x201) physicalLeft = true;
+                if (message == 0x202) physicalLeft = false;
+                if (receiving) returnLocal();
                 if (sending) {
                     if (message == 0x200) {
                         int dx = clamp(event.pt.x - anchorX, -32767, 32767);
@@ -86,11 +142,13 @@ final class WindowsInput implements AutoCloseable {
                         }
                     } else {
                         InputPacket packet = mouseButton(message, event.mouseData);
-                        if (packet != null) send.accept(packet);
+                        if (message == 0x202 && holdRelease) releasedEarly = true;
+                        else if (packet != null) send.accept(packet);
                     }
                     return SUPPRESS;
                 }
-                if (enabled && message == 0x200 && enter(event.pt)) return SUPPRESS;
+                if (enabled && !boundaryBlocked && !(dragAvailable && physicalLeft)
+                        && message == 0x200 && enter(event.pt)) return SUPPRESS;
             }
         }
         return USER.CallNextHookEx(mouseHook, code, kind, pointer(event));
@@ -172,8 +230,9 @@ final class WindowsInput implements AutoCloseable {
                 var position = new POINT();
                 USER.GetCursorPos(position);
                 int left = USER.GetSystemMetrics(76), width = USER.GetSystemMetrics(78);
-                if (receiveEdge == 0 ? position.x <= left + 1 && packet.a() < 0
-                                     : position.x >= left + width - 2 && packet.a() > 0) {
+                if (!boundaryBlocked && !(dragAvailable && buttons.contains(1)) &&
+                        (receiveEdge == 0 ? position.x <= left + 1 && packet.a() < 0
+                                          : position.x >= left + width - 2 && packet.a() > 0)) {
                     returnLocal();
                 } else {
                     injectMouse(packet.a(), packet.b(), 0, 1);
@@ -200,6 +259,7 @@ final class WindowsInput implements AutoCloseable {
     private void restore() {
         boolean moved = sending;
         sending = receiving = false;
+        holdRelease = releasedEarly = false;
         keys.forEach((key, extended) -> { try { injectKey(key, false, extended); } catch (IllegalStateException ignored) {} });
         for (int button : buttons) {
             try { injectButton(button, false); } catch (IllegalStateException ignored) {}

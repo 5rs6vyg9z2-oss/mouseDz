@@ -23,4 +23,6 @@ Feche o aplicativo C# antes de testar o modo **Receber controle** na mesma máqu
 
 O teste roda em loopback com certificados temporários. Verifica convites, leitura da identidade C# protegida por DPAPI, autenticação mútua, pacotes de entrada, texto, arquivos e descoberta. O movimento físico do cursor, os atalhos do teclado e o arraste entre computadores exigem teste com uma sessão interativa.
 
-A prévia ainda não inclui arraste OLE pela borda e o atualizador automático do aplicativo Java.
+O arraste pela borda prepara um único arquivo e usa a operação nativa de cópia do Windows no destino. O teste de loopback valida o protocolo e os bytes, enquanto a soltura no Explorador exige dois PCs.
+
+`test-update.ps1` exercita a atualização completa entre dois pacotes em um perfil isolado. O atualizador do aplicativo procura releases com um arquivo `mouseDz-java-<versão>-windows-x64.zip` separado dos executáveis C#.

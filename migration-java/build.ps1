@@ -45,6 +45,10 @@ Class-Path: lib/jna-5.18.1.jar lib/jna-platform-5.18.1.jar
         Remove-Item -LiteralPath $resolvedClasses -Recurse -Force
     }
 }
+$versionSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\mousedz\DesktopUpdates.java') -Raw
+$packageVersion = [regex]::Match($versionSource, 'VERSION = "([0-9.]+)"').Groups[1].Value
+if (!$packageVersion) { throw 'Versão Java indisponível.' }
+Compress-Archive -LiteralPath $mainJar,$lib -DestinationPath (Join-Path $output "mouseDz-java-$packageVersion-windows-x64.zip") -Force
 if ($Run) {
     & java.exe -jar $mainJar
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao executar mouseDz.' }

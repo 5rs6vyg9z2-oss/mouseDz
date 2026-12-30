@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 final class SharingFiles implements AutoCloseable {
@@ -31,6 +32,11 @@ final class SharingFiles implements AutoCloseable {
     private volatile Incoming incoming;
     private volatile Offer pending;
     private volatile Outgoing outgoing;
+    private volatile Consumer<String> dragReady = id -> {};
+    private volatile BiConsumer<Offer, Path> dragStaged = (offer, path) -> {};
+    private volatile Consumer<String> dragCanceled = id -> {};
+    private volatile String sentDrag;
+    private volatile boolean dragEnabled;
 
     record Offer(String Id, String Name, long Size, String Digest, boolean Drag) {
         boolean valid() {
@@ -56,11 +62,24 @@ final class SharingFiles implements AutoCloseable {
     boolean canSend() { return peerAllowed && !closed && outgoing == null; }
     boolean busy() { return incoming != null || outgoing != null || pending != null; }
 
+    void dragHandlers(Consumer<String> ready, BiConsumer<Offer, Path> staged, Consumer<String> canceled) {
+        dragReady = ready;
+        dragStaged = staged;
+        dragCanceled = canceled;
+        dragEnabled = true;
+    }
+
     synchronized void sendFile(Path path) {
-        if (!canSend()) return;
-        var transfer = new Outgoing(UUID.randomUUID().toString().replace("-", ""));
+        sendFile(path, false);
+    }
+
+    synchronized String sendFile(Path path, boolean drag) {
+        if (!canSend() || (drag && (!dragEnabled || sentDrag != null))) return null;
+        var transfer = new Outgoing(UUID.randomUUID().toString().replace("-", ""), drag);
         outgoing = transfer;
+        if (drag) sentDrag = transfer.id;
         Thread.ofVirtual().start(() -> upload(path, transfer));
+        return transfer.id;
     }
 
     void receive(int type, byte[] data) throws IOException {
@@ -68,7 +87,7 @@ final class SharingFiles implements AutoCloseable {
             Offer offer = JSON.fromJson(new String(data, StandardCharsets.UTF_8), Offer.class);
             if (offer == null || !offer.valid()) throw new IOException("Oferta de arquivo inválida.");
             synchronized (this) {
-                if (!allowed || closed || offer.Drag || pending != null || incoming != null) {
+                if (!allowed || closed || (offer.Drag && !dragEnabled) || pending != null || incoming != null) {
                     signal(8, offer.Id);
                     return;
                 }
@@ -80,9 +99,14 @@ final class SharingFiles implements AutoCloseable {
         String id = fileId(data);
         synchronized (this) {
             if (outgoing != null && outgoing.id.equalsIgnoreCase(id)) {
-                if (type == 4) outgoing.accepted.complete(true);
+                if (type == 4 && outgoing.accepted.complete(true)) return;
                 if (type == 7 && outgoing.allSent) outgoing.finished.complete(true);
                 if (type == 8) outgoing.cancel();
+            }
+            if (type == 4 && id.equalsIgnoreCase(sentDrag)) dragReady.accept(id);
+            if (type == 8 && dragEnabled) {
+                if (id.equalsIgnoreCase(sentDrag)) sentDrag = null;
+                dragCanceled.accept(id);
             }
             if (type == 8 && pending != null && pending.Id.equalsIgnoreCase(id)) pending = null;
             if (incoming == null || !incoming.offer.Id.equalsIgnoreCase(id)) return;
@@ -90,11 +114,13 @@ final class SharingFiles implements AutoCloseable {
                 switch (type) {
                     case 5 -> incoming.write(data);
                     case 6 -> {
+                        Offer completed = incoming.offer;
                         Path saved = incoming.finish();
                         incoming.close();
                         incoming = null;
                         signal(7, id);
-                        status.accept("Arquivo recebido: " + saved.getFileName());
+                        if (completed.Drag) dragStaged.accept(completed, saved);
+                        else status.accept("Arquivo recebido: " + saved.getFileName());
                     }
                     case 8 -> { incoming.close(); incoming = null; status.accept("Transferência cancelada."); }
                     default -> { }
@@ -141,7 +167,7 @@ final class SharingFiles implements AutoCloseable {
                     buffer.clear();
                 }
                 if (hashed != size) throw new IOException("O arquivo mudou durante a leitura.");
-                var offer = new Offer(transfer.id, name, size, HEX.formatHex(hash.digest()), false);
+                var offer = new Offer(transfer.id, name, size, HEX.formatHex(hash.digest()), transfer.drag);
                 send.send(3, JSON.toJson(offer).getBytes(StandardCharsets.UTF_8));
                 status.accept("Aguardando aceitação de " + name + "…");
                 if (!transfer.accepted.get(120, TimeUnit.SECONDS)) throw new IOException("Envio recusado.");
@@ -174,6 +200,10 @@ final class SharingFiles implements AutoCloseable {
             }
         } catch (Exception failure) {
             signal(8, transfer.id);
+            if (transfer.drag) {
+                sentDrag = null;
+                dragCanceled.accept(transfer.id);
+            }
             status.accept("Envio interrompido: " + failure.getMessage());
         } finally {
             synchronized (this) { if (outgoing == transfer) outgoing = null; }
@@ -186,6 +216,15 @@ final class SharingFiles implements AutoCloseable {
             signal(8, outgoing.id);
         }
         cancelIncoming();
+    }
+
+    synchronized void endDrag(String id, boolean cancel) {
+        if (id.equalsIgnoreCase(sentDrag)) sentDrag = null;
+        if (!cancel) return;
+        if (outgoing != null && outgoing.id.equalsIgnoreCase(id)) outgoing.cancel();
+        if ((pending != null && pending.Id.equalsIgnoreCase(id))
+                || (incoming != null && incoming.offer.Id.equalsIgnoreCase(id))) cancelIncoming();
+        else signal(8, id);
     }
 
     private void cancelIncoming() {
@@ -204,13 +243,13 @@ final class SharingFiles implements AutoCloseable {
         pending = null;
     }
 
-    private static byte[] wireId(String id) {
+    static byte[] wireId(String id) {
         byte[] bytes = HEX.parseHex(id);
         swapGuid(bytes);
         return bytes;
     }
 
-    private static String fileId(byte[] data) {
+    static String fileId(byte[] data) {
         byte[] bytes = Arrays.copyOf(data, 16);
         swapGuid(bytes);
         return HEX.formatHex(bytes);
@@ -243,9 +282,10 @@ final class SharingFiles implements AutoCloseable {
 
     private static final class Outgoing {
         final String id;
+        final boolean drag;
         final CompletableFuture<Boolean> accepted = new CompletableFuture<>(), finished = new CompletableFuture<>();
         volatile boolean canceled, allSent;
-        Outgoing(String id) { this.id = id; }
+        Outgoing(String id, boolean drag) { this.id = id; this.drag = drag; }
         void cancel() { canceled = true; accepted.complete(false); finished.complete(false); }
         void check() throws IOException { if (canceled) throw new IOException("Transferência cancelada."); }
     }

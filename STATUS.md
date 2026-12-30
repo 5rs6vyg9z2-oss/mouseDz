@@ -76,7 +76,9 @@ Branch `migration/java` (base `d6601d5`, C# 0.3.13). A porta Java inclui convite
 
 A prévia Java agora possui janela Swing inspirada no tema Jade, hooks Windows via JNA, seleção entre PCs, bandeja, preferências, descoberta, reconexão e canal de compartilhamento para texto e arquivos. O aplicativo Java é distribuído para teste como JAR com dependências Java/JNA. O C# original é usado pelo teste de interoperabilidade.
 
-No notebook, a janela Java abriu com perfil isolado e hooks registrados. A suíte de loopback verifica identidade DPAPI de teste, convites, pacotes de entrada, texto, arquivos com comparação byte a byte e descoberta com C#. Ainda faltam validação interativa entre máquinas físicas, arraste OLE pela borda e atualização automática do pacote Java. A versão instalada continua sendo a 0.3.13 em C#.
+No notebook, a janela Java abriu com perfil isolado e hooks registrados. A suíte de loopback passou para identidade DPAPI de teste, convites, pacotes de mouse e teclado, texto, arquivos com comparação byte a byte, descoberta e protocolo de arraste com C#. O arraste pela borda prepara um único arquivo e usa o OLE do Windows no destino. A soltura no Explorador ainda não foi validada em máquinas físicas.
+
+O atualizador Java usa um pacote próprio e validou a troca de 0.4.0 para 0.4.1 em perfil isolado, recusou hash incorreto, preservou a identidade e reabriu a janela. Não há release Java publicada. O notebook continua com C# 0.3.13, pois não há outro PC disponível para o teste físico solicitado antes da troca.
 
 Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar qual controla. A barra de título e o nome na lateral foram ajustados. O cenário foi verificado em loopback no notebook, com 186 verificações aprovadas. Falta testar entre computadores físicos. A release 0.3.12 está publicada e foi aberta no notebook.
 
