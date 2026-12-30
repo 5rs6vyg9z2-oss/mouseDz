@@ -76,4 +76,4 @@ Na versão 0.3.12, o MouseDZ mantém dois PCs autenticados e permite selecionar 
 
 0.3.13: redirecionamentos HTTPS validados em cada etapa e testes com perfil temporário. A atualização automática em perfil isolado aplicou a troca de versão, reabriu o app e preservou as preferências. Release publicada e atualização real confirmada no notebook depois da liberação do limite público da API do GitHub.
 
-O código legado ganhou o ícone verde e preto e a animação no cabeçalho. A compilação abriu a imagem animada de 20 quadros e passou em 194 verificações. Nenhum novo binário legado foi publicado.
+O código legado ganhou o ícone verde e preto e a animação no cabeçalho. A compilação abriu a imagem animada de 20 quadros e passou em 194 verificações. A edição legada 0.3.14 contém esta atualização visual.
