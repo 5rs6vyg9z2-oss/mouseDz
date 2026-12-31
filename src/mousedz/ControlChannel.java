@@ -27,15 +27,16 @@ public final class ControlChannel implements AutoCloseable {
     public static ControlChannel open(Socket transport, KeyStore identity, char[] password,
                                       String fingerprint, boolean receiver)
             throws GeneralSecurityException, IOException {
+        byte[] expected;
         try {
-            byte[] expected = HexFormat.of().parseHex(fingerprint);
+            expected = HexFormat.of().parseHex(fingerprint);
             if (expected.length != 32) throw new CertificateException("Identidade inválida.");
-            return open(transport, identity, password, receiver,
-                    actual -> MessageDigest.isEqual(HexFormat.of().parseHex(actual), expected));
-        } catch (IllegalArgumentException failure) {
+        } catch (CertificateException | RuntimeException failure) {
             try { transport.close(); } catch (IOException closeError) { failure.addSuppressed(closeError); }
             throw failure;
         }
+        return open(transport, identity, password, receiver,
+                actual -> MessageDigest.isEqual(HexFormat.of().parseHex(actual), expected));
     }
 
     static ControlChannel open(Socket transport, KeyStore identity, char[] password,

@@ -30,6 +30,24 @@ jobs:
         run: |
           ./build.ps1
           ./test-interop.ps1
+      - name: Headless regression checks and offline update staging
+        shell: pwsh
+        run: |
+          $lab = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $lab | Out-Null
+          $cp = "$lab;build/mouseDz.jar;build/lib/*"
+          javac --release 21 -encoding UTF-8 -cp $cp -d $lab tests/LocalChecks.java tests/UpdateFixture.java tests/ParserContracts.java
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java "-Djava.awt.headless=true" -cp $cp mousedz.LocalChecks
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java "-Djava.awt.headless=true" -cp $cp mousedz.ParserContracts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = Get-Item build/mouseDz-java-*-windows-x64.zip
+          if ($zip.Count -ne 1 -or $zip.Name -notmatch '^mouseDz-java-(\d+\.\d+\.\d+)-windows-x64\.zip$') { throw 'Package name' }
+          $v = [version]$Matches[1]
+          $next = '{0}.{1}.{2}' -f $v.Major,$v.Minor,($v.Build+1)
+          java "-Djava.awt.headless=true" -cp $cp mousedz.UpdateFixture "$lab/profile" $zip.FullName $next
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mouseDz-java-windows-x64

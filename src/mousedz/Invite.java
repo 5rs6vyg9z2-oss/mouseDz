@@ -15,6 +15,11 @@ public record Invite(String name, List<String> addresses, String fingerprint) {
             "mouseDz\\s*:\\s*/\\s*/([A-Za-z0-9+/_=-]+(?:\\s+[A-Za-z0-9+/_=-]+)*)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern PIN = Pattern.compile("[0-9A-Fa-f]{64}");
+    private static final Pattern FORMAT = Pattern.compile("\\p{Cf}");
+    private static final Pattern UNICODE_SPACE = Pattern.compile("(?U)\\s");
+    private static final Pattern TOKEN_SEPARATOR = Pattern.compile("\\s+");
+    private static final Pattern IPV4_SEPARATOR = Pattern.compile("\\.");
+    private static final Pattern OCTET = Pattern.compile("0|[1-9][0-9]{0,2}");
 
     public Invite {
         name = name.strip();
@@ -43,16 +48,18 @@ public record Invite(String name, List<String> addresses, String fingerprint) {
 
     public static Optional<Invite> parse(String text) {
         if (text == null || text.length() > 8192) return Optional.empty();
-        String cleaned = text.replaceAll("\\p{Cf}", "").replaceAll("(?U)\\s", " ");
+        String cleaned = UNICODE_SPACE.matcher(FORMAT.matcher(text).replaceAll("")).replaceAll(" ");
         try {
-            cleaned = URLDecoder.decode(cleaned.replace("+", "%2B"), StandardCharsets.UTF_8);
+            if (cleaned.indexOf('%') >= 0) {
+                cleaned = URLDecoder.decode(cleaned.replace("+", "%2B"), StandardCharsets.UTF_8);
+            }
         } catch (IllegalArgumentException ignored) {
             return Optional.empty();
         }
         var matches = INVITATION.matcher(cleaned);
         while (matches.find()) {
             var candidate = new StringBuilder();
-            String[] tokens = matches.group(1).split("\\s+");
+            String[] tokens = TOKEN_SEPARATOR.split(matches.group(1));
             for (int i = 0; i < tokens.length && i < 64; i++) {
                 candidate.append(tokens[i]);
                 if (candidate.length() > 4096) break;
@@ -78,10 +85,10 @@ public record Invite(String name, List<String> addresses, String fingerprint) {
 
     private static boolean validIpv4(String address) {
         if (address.equals("0.0.0.0") || address.equals("255.255.255.255")) return false;
-        String[] octets = address.split("\\.", -1);
+        String[] octets = IPV4_SEPARATOR.split(address, -1);
         if (octets.length != 4) return false;
         for (String octet : octets) {
-            if (!octet.matches("0|[1-9][0-9]{0,2}") || Integer.parseInt(octet) > 255) return false;
+            if (!OCTET.matcher(octet).matches() || Integer.parseInt(octet) > 255) return false;
         }
         return true;
     }

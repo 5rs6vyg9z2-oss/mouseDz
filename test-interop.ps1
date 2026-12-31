@@ -1,5 +1,8 @@
+param(
+    [ValidatePattern('^[a-f0-9]{40}$')][string]$LegacyRevision = 'f4219603185ad4e02bc0a7d11d2f09376f4fd91f',
+    [switch]$LoopbackOnly
+)
 $ErrorActionPreference = 'Stop'
-$legacyRevision = 'd6601d5d197330efa82f9c41d4b67f65bb4ff81b'
 $fixture = Join-Path $env:TEMP ('mouseDz-java-' + [guid]::NewGuid().ToString('N'))
 $classes = Join-Path $fixture 'classes'
 New-Item -ItemType Directory -Path $fixture,$classes | Out-Null
@@ -56,5 +59,7 @@ Test-Direction $csharp @('listen', $fixture) $java ($javaMain + @('connect', $fi
 Test-Direction $java ($javaMain + @('listen', $fixture)) $csharp @('connect', $fixture)
 Test-Direction $csharp @('share-listen', $fixture) $java ($javaMain + @('share', $fixture))
 Test-Direction $csharp @('file-listen', $fixture) $java ($javaMain + @('file', $fixture))
-Test-Direction $csharp @('discover-listen', $fixture) $java ($javaMain + @('discover', $fixture))
+if (!$LoopbackOnly) {
+    Test-Direction $csharp @('discover-listen', $fixture) $java ($javaMain + @('discover', $fixture))
+}
 Test-Direction $csharp @('drag-listen', $fixture) $java ($javaMain + @('drag', $fixture))

@@ -1,5 +1,7 @@
 # Estado do mouseDz
 
+A candidata Java 0.4.3 está preparada em uma worktree de release a partir de `95127be`. Ela reúne a correção da auditoria v6 e a otimização do parser de convites. Veja [as notas da candidata](RELEASE-0.4.3.md). A instalação em uso segue na versão anterior.
+
 ## Referência atual
 
 - Repositório: https://github.com/5rs6vyg9z2-oss/mouseDz
